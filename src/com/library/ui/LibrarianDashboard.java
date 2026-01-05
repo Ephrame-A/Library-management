@@ -34,16 +34,19 @@ public class LibrarianDashboard extends JFrame {
         JButton btnAddBook = new JButton("Add New Book");
         JButton btnDeleteBook = new JButton("Delete Selected Book");
         JButton btnManageUsers = new JButton("Manage Users");
+        JButton btnViewTransactions = new JButton("View Transactions");
         JButton btnLogout = new JButton("Logout");
         
         btnAddBook.addActionListener(e -> showAddBookDialog());
         btnDeleteBook.addActionListener(e -> deleteSelectedBook());
         btnManageUsers.addActionListener(e -> new UserManagementFrame().setVisible(true));
+        btnViewTransactions.addActionListener(e -> new TransactionManagementFrame().setVisible(true));
         btnLogout.addActionListener(e -> logout());
 
         topPanel.add(btnAddBook);
         topPanel.add(btnDeleteBook);
         topPanel.add(btnManageUsers);
+        topPanel.add(btnViewTransactions);
         topPanel.add(btnLogout);
         add(topPanel, BorderLayout.NORTH);
 
