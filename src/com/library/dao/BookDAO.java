@@ -87,6 +87,21 @@ public class BookDAO {
         return books;
     }
     
+    // Get total book count
+    public int getTotalBookCount() {
+        String query = "SELECT SUM(quantity) FROM books";
+        try (Connection conn = DatabaseConnection.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(query)) {
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
     // Delete a book by ID
     public boolean deleteBook(int bookId) {
         String query = "DELETE FROM books WHERE book_id = ?";

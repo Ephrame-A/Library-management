@@ -21,6 +21,8 @@ public class MemberDashboard extends JFrame {
     private DefaultTableModel borrowedModel;
     private JTextField searchField;
 
+    private JPanel statsPanel;
+
     public MemberDashboard(User user) {
         this.user = user;
         this.bookDAO = new BookDAO();
@@ -29,6 +31,21 @@ public class MemberDashboard extends JFrame {
         initComponents();
         loadBooks("");
         loadBorrowedBooks();
+    }
+
+    private void refreshStats() {
+        if (statsPanel == null) return;
+        statsPanel.removeAll();
+        int booksRead = transactionDAO.getBooksReadCount(user.getId());
+        int currentlyBorrowed = transactionDAO.getTransactionCountByStatus(user.getId(), "ISSUED");
+        int returnPending = transactionDAO.getTransactionCountByStatus(user.getId(), "RETURN_PENDING");
+        
+        statsPanel.add(createStatCard("Books Read", String.valueOf(booksRead), ACCENT));
+        statsPanel.add(createStatCard("Borrowed", String.valueOf(currentlyBorrowed), Color.ORANGE));
+        statsPanel.add(createStatCard("Return Pending", String.valueOf(returnPending), Color.CYAN));
+        statsPanel.add(createStatCard("Account Status", "Active", Color.GREEN));
+        statsPanel.revalidate();
+        statsPanel.repaint();
     }
 
     private void initComponents() {
@@ -42,46 +59,51 @@ public class MemberDashboard extends JFrame {
         add(new UiTheme.GradientHeader("Discover & Borrow", "Request books and track your loans"), BorderLayout.NORTH);
 
         // Stats Panel for Member
-        JPanel statsPanel = new JPanel(new GridLayout(1, 4, 15, 0));
+        statsPanel = new JPanel(new GridLayout(1, 4, 15, 0));
         statsPanel.setBackground(BG);
-        statsPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 10, 20));
-        
-        statsPanel.add(createStatCard("Books Read", "14", ACCENT));
-        statsPanel.add(createStatCard("Currently Borrowed", "2", Color.ORANGE));
-        statsPanel.add(createStatCard("Overdue", "0", Color.GREEN));
-        statsPanel.add(createStatCard("Account Status", "Active", Color.CYAN));
+        statsPanel.setBorder(BorderFactory.createEmptyBorder(25, 25, 0, 25));
+        refreshStats();
 
         JTabbedPane tabbedPane = new JTabbedPane();
-        tabbedPane.setBackground(BG);
-        tabbedPane.setForeground(TEXT);
-        tabbedPane.setBorder(BorderFactory.createEmptyBorder(10, 20, 20, 20));
+        tabbedPane.setFont(UI_FONT_BOLD);
+        tabbedPane.setBackground(Color.WHITE);
+        tabbedPane.setForeground(Color.BLACK);
+        tabbedPane.setBorder(BorderFactory.createEmptyBorder(15, 25, 25, 25));
 
         // --- TAB 1: Search & Request ---
-        JPanel searchPanel = new JPanel(new BorderLayout());
-        searchPanel.setBackground(BG);
-        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 10));
-        topPanel.setBackground(CARD);
-        topPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(255,255,255,10)));
+        JPanel searchTab = new JPanel(new BorderLayout());
+        searchTab.setBackground(BG);
         
-        searchField = new JTextField(20);
-        JButton btnSearch = new JButton("Search");
-        JButton btnRequest = new JButton("Request Book");
-        JButton btnLogout = new JButton("Logout");
+        JPanel searchToolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 12));
+        searchToolbar.setBackground(CARD);
+        searchToolbar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(45, 55, 75)));
+        
+        JLabel lblSearch = new JLabel("Quick Search:");
+        lblSearch.setFont(UI_FONT_BOLD.deriveFont(12f));
+        lblSearch.setForeground(MUTED);
+        
+        searchField = new JTextField(25);
+        JButton btnSearch = new JButton("Search Library");
+        JButton btnRequest = new JButton("Borrow Selected");
+        JButton btnLogout = new JButton("Sign Out");
         
         styleGhostButton(btnSearch);
         stylePrimaryButton(btnRequest);
-        styleGhostButton(btnLogout);
+        styleDangerButton(btnLogout);
         
         btnSearch.addActionListener(e -> loadBooks(searchField.getText()));
         btnRequest.addActionListener(e -> requestSelectedBook());
         btnLogout.addActionListener(e -> logout());
 
-        topPanel.add(new JLabel("Search: "));
-        topPanel.add(searchField);
-        topPanel.add(btnSearch);
-        topPanel.add(btnRequest);
-        topPanel.add(btnLogout);
-        searchPanel.add(topPanel, BorderLayout.NORTH);
+        searchToolbar.add(lblSearch);
+        searchToolbar.add(searchField);
+        searchToolbar.add(btnSearch);
+        searchToolbar.add(Box.createHorizontalStrut(20));
+        searchToolbar.add(btnRequest);
+        searchToolbar.add(Box.createHorizontalStrut(40));
+        searchToolbar.add(btnLogout);
+        
+        searchTab.add(searchToolbar, BorderLayout.NORTH);
 
         String[] columnNames = {"ID", "ISBN", "Title", "Author", "Category", "Available Qty"};
         tableModel = new DefaultTableModel(columnNames, 0) {
@@ -90,23 +112,26 @@ public class MemberDashboard extends JFrame {
         bookTable = new JTable(tableModel);
         styleTable(bookTable);
         JScrollPane booksScroll = new JScrollPane(bookTable);
-        booksScroll.getViewport().setBackground(CARD);
-        booksScroll.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        searchPanel.add(booksScroll, BorderLayout.CENTER);
-        tabbedPane.addTab("Search & Request", searchPanel);
+        booksScroll.getViewport().setBackground(BG);
+        booksScroll.setBorder(BorderFactory.createEmptyBorder(15, 0, 0, 0));
+        searchTab.add(booksScroll, BorderLayout.CENTER);
+        
+        tabbedPane.addTab("  Library Catalog  ", searchTab);
 
         // --- TAB 2: My Borrowed Books ---
-        JPanel myBooksPanel = new JPanel(new BorderLayout());
-        myBooksPanel.setBackground(BG);
-        JPanel myBooksTop = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 10));
-        myBooksTop.setBackground(CARD);
-        myBooksTop.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(255,255,255,10)));
+        JPanel myBooksTab = new JPanel(new BorderLayout());
+        myBooksTab.setBackground(BG);
         
-        JButton btnReturn = new JButton("Return / Drop Off");
+        JPanel loanToolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 12));
+        loanToolbar.setBackground(CARD);
+        loanToolbar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(45, 55, 75)));
+        
+        JButton btnReturn = new JButton("Finalize Return");
         stylePrimaryButton(btnReturn);
         btnReturn.addActionListener(e -> returnSelectedBook());
-        myBooksTop.add(btnReturn);
-        myBooksPanel.add(myBooksTop, BorderLayout.NORTH);
+        
+        loanToolbar.add(btnReturn);
+        myBooksTab.add(loanToolbar, BorderLayout.NORTH);
 
         String[] borrowedColumns = {"Trans ID", "Book ID", "Title", "Issue Date", "Due Date", "Status"};
         borrowedModel = new DefaultTableModel(borrowedColumns, 0) {
@@ -115,10 +140,11 @@ public class MemberDashboard extends JFrame {
         borrowedTable = new JTable(borrowedModel);
         styleTable(borrowedTable);
         JScrollPane borrowedScroll = new JScrollPane(borrowedTable);
-        borrowedScroll.getViewport().setBackground(CARD);
-        borrowedScroll.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        myBooksPanel.add(borrowedScroll, BorderLayout.CENTER);
-        tabbedPane.addTab("My Books", myBooksPanel);
+        borrowedScroll.getViewport().setBackground(BG);
+        borrowedScroll.setBorder(BorderFactory.createEmptyBorder(15, 0, 0, 0));
+        myBooksTab.add(borrowedScroll, BorderLayout.CENTER);
+        
+        tabbedPane.addTab("  My Loans & History  ", myBooksTab);
 
         JPanel mainWrapper = new JPanel(new BorderLayout());
         mainWrapper.setBackground(BG);
@@ -142,6 +168,7 @@ public class MemberDashboard extends JFrame {
         for (Object[] row : borrowed) {
             borrowedModel.addRow(row);
         }
+        refreshStats();
     }
 
     private void requestSelectedBook() {
@@ -152,6 +179,11 @@ public class MemberDashboard extends JFrame {
 
             if (qty <= 0) {
                 JOptionPane.showMessageDialog(this, "Out of stock.");
+                return;
+            }
+
+            if (transactionDAO.hasActiveTransaction(user.getId())) {
+                JOptionPane.showMessageDialog(this, "You already have a pending request or an active loan. Please return your current book first.", "Limit Reached", JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
@@ -201,6 +233,6 @@ public class MemberDashboard extends JFrame {
 
     private void logout() {
         this.dispose();
-        new LoginFrame().setVisible(true);
+        new WelcomeFrame().setVisible(true);
     }
 }

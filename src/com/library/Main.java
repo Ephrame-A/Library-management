@@ -1,6 +1,6 @@
 package com.library;
 
-import com.library.ui.LoginFrame;
+import com.library.ui.WelcomeFrame;
 import com.library.util.DatabaseConnection;
 import javax.swing.SwingUtilities;
 
@@ -16,7 +16,7 @@ public class Main {
         SwingUtilities.invokeLater(new Runnable() {
             @Override
             public void run() {
-                new LoginFrame().setVisible(true);
+                new WelcomeFrame().setVisible(true);
             }
         });
     }

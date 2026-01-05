@@ -15,15 +15,33 @@ public class LibrarianDashboard extends JFrame {
     
     private User user;
     private BookDAO bookDAO;
+    private com.library.dao.TransactionDAO transactionDAO;
     private JTable bookTable;
     private DefaultTableModel tableModel;
+    private JPanel statsPanel;
 
     public LibrarianDashboard(User user) {
         this.user = user;
         this.bookDAO = new BookDAO();
+        this.transactionDAO = new com.library.dao.TransactionDAO();
         UiTheme.applyDefaults();
         initComponents();
         loadBooks();
+    }
+
+    private void refreshStats() {
+        if (statsPanel == null) return;
+        statsPanel.removeAll();
+        int totalBooks = bookDAO.getTotalBookCount();
+        int activeLoans = transactionDAO.getTransactionCountByStatus("ISSUED");
+        int pendingReturns = transactionDAO.getTransactionCountByStatus("RETURN_PENDING");
+        
+        statsPanel.add(createStatCard("Total Books", String.valueOf(totalBooks), ACCENT));
+        statsPanel.add(createStatCard("Active Loans", String.valueOf(activeLoans), Color.ORANGE));
+        statsPanel.add(createStatCard("Pending Returns", String.valueOf(pendingReturns), Color.CYAN));
+        statsPanel.add(createStatCard("System Health", "Optimal", Color.GREEN));
+        statsPanel.revalidate();
+        statsPanel.repaint();
     }
 
     private void initComponents() {
@@ -36,27 +54,28 @@ public class LibrarianDashboard extends JFrame {
         primeFrame(this);
 
         // Header
-        add(new UiTheme.GradientHeader(roleLabel, "Manage inventory, staff, and transactions"), BorderLayout.NORTH);
+        add(new UiTheme.GradientHeader(roleLabel, "Global Management Console"), BorderLayout.NORTH);
 
-        // Sidebar / Top Actions
-        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 12));
-        topPanel.setBackground(CARD);
-        topPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(255,255,255,10)));
+        // Toolbar
+        JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 15));
+        toolbar.setBackground(CARD);
+        toolbar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(45, 55, 75)));
 
-        JButton btnAddBook = new JButton("Add Book");
+        JButton btnAddBook = new JButton("Add New Book");
         JButton btnDeleteBook = new JButton("Delete Book");
-        JButton btnManageUsers = new JButton("Manage Users");
+        JButton btnManageUsers = new JButton("User Registry");
         JButton btnViewTransactions = new JButton("Transactions");
-        JButton btnLogout = new JButton("Logout");
+        JButton btnLogout = new JButton("Sign Out");
 
         stylePrimaryButton(btnAddBook);
         styleGhostButton(btnDeleteBook);
         styleGhostButton(btnManageUsers);
         styleGhostButton(btnViewTransactions);
-        styleGhostButton(btnLogout);
+        styleDangerButton(btnLogout);
         
-        // Only Admins can manage users
-        btnManageUsers.setVisible(user.getRole().equalsIgnoreCase("ADMIN"));
+        // Allow both Admin and Librarian to access User Management
+        // Permissions are handled inside UserManagementFrame
+        btnManageUsers.setVisible(true);
 
         btnAddBook.addActionListener(e -> showAddBookDialog());
         btnDeleteBook.addActionListener(e -> deleteSelectedBook());
@@ -64,23 +83,20 @@ public class LibrarianDashboard extends JFrame {
         btnViewTransactions.addActionListener(e -> new TransactionManagementFrame(this.user.getId()).setVisible(true));
         btnLogout.addActionListener(e -> logout());
 
-        topPanel.add(btnAddBook);
-        topPanel.add(btnDeleteBook);
-        topPanel.add(btnManageUsers);
-        topPanel.add(btnViewTransactions);
-        topPanel.add(btnLogout);
+        toolbar.add(btnAddBook);
+        toolbar.add(btnDeleteBook);
+        toolbar.add(btnManageUsers);
+        toolbar.add(btnViewTransactions);
+        toolbar.add(Box.createHorizontalStrut(50));
+        toolbar.add(btnLogout);
 
         // Stats Panel
-        JPanel statsPanel = new JPanel(new GridLayout(1, 4, 15, 0));
+        statsPanel = new JPanel(new GridLayout(1, 4, 20, 0));
         statsPanel.setBackground(BG);
-        statsPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 10, 20));
-        
-        statsPanel.add(createStatCard("Total Books", "1,240", ACCENT));
-        statsPanel.add(createStatCard("Active Loans", "42", Color.ORANGE));
-        statsPanel.add(createStatCard("Pending Returns", "12", Color.CYAN));
-        statsPanel.add(createStatCard("System Health", "Optimal", Color.GREEN));
+        statsPanel.setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
+        refreshStats();
 
-        // Center Panel (Book List)
+        // Table
         String[] columnNames = {"ID", "ISBN", "Title", "Author", "Category", "Qty", "Price ($)"};
         tableModel = new DefaultTableModel(columnNames, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
@@ -89,20 +105,21 @@ public class LibrarianDashboard extends JFrame {
         styleTable(bookTable);
 
         JScrollPane scroll = new JScrollPane(bookTable);
-        scroll.getViewport().setBackground(CARD);
-        scroll.setBorder(BorderFactory.createEmptyBorder(10, 20, 20, 20));
+        scroll.getViewport().setBackground(BG);
+        scroll.setBorder(BorderFactory.createEmptyBorder(0, 25, 25, 25));
 
-        JPanel mainContent = new JPanel(new BorderLayout());
-        mainContent.setBackground(BG);
-        mainContent.add(topPanel, BorderLayout.NORTH);
+        JPanel contentArea = new JPanel(new BorderLayout());
+        contentArea.setBackground(BG);
+        contentArea.add(statsPanel, BorderLayout.NORTH);
+        contentArea.add(scroll, BorderLayout.CENTER);
         
-        JPanel centerWrapper = new JPanel(new BorderLayout());
-        centerWrapper.setBackground(BG);
-        centerWrapper.add(statsPanel, BorderLayout.NORTH);
-        centerWrapper.add(scroll, BorderLayout.CENTER);
+        add(toolbar, BorderLayout.SOUTH); // Action bar at the bottom for easy access? No, let's keep it top-ish
+        // Actually, let's restructure the main container
+        JPanel mainWrapper = new JPanel(new BorderLayout());
+        mainWrapper.add(toolbar, BorderLayout.NORTH);
+        mainWrapper.add(contentArea, BorderLayout.CENTER);
         
-        mainContent.add(centerWrapper, BorderLayout.CENTER);
-        add(mainContent, BorderLayout.CENTER);
+        add(mainWrapper, BorderLayout.CENTER);
     }
 
     private void loadBooks() {
@@ -113,6 +130,7 @@ public class LibrarianDashboard extends JFrame {
                 b.getId(), b.getIsbn(), b.getTitle(), b.getAuthor(), b.getCategory(), b.getQuantity(), b.getPrice()
             });
         }
+        refreshStats();
     }
 
     private void showAddBookDialog() {
@@ -189,6 +207,6 @@ public class LibrarianDashboard extends JFrame {
 
     private void logout() {
         this.dispose();
-        new LoginFrame().setVisible(true);
+        new WelcomeFrame().setVisible(true);
     }
 }

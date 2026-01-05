@@ -106,6 +106,22 @@ public class UserDAO {
         return users;
     }
 
+    // Get user count by role
+    public int getUserCountByRole(String role) {
+        String query = "SELECT COUNT(*) FROM users WHERE role = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(query)) {
+            pstmt.setString(1, role);
+            ResultSet rs = pstmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
     // Delete a user
     public boolean deleteUser(int userId) {
         // Safety check: Don't delete the admin

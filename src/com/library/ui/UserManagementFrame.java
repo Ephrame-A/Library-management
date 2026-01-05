@@ -16,12 +16,28 @@ public class UserManagementFrame extends JFrame {
     private DefaultTableModel tableModel;
     private User currentUser;
 
+    private JPanel statsPanel;
+
     public UserManagementFrame(User currentUser) {
         this.currentUser = currentUser;
         UiTheme.applyDefaults();
         userDAO = new UserDAO();
         initComponents();
         loadUsers();
+        refreshStats();
+    }
+
+    private void refreshStats() {
+        statsPanel.removeAll();
+        int librarians = userDAO.getUserCountByRole("LIBRARIAN");
+        int members = userDAO.getUserCountByRole("MEMBER");
+        int total = librarians + members + userDAO.getUserCountByRole("ADMIN");
+
+        statsPanel.add(createStatCard("Total Users", String.valueOf(total), ACCENT));
+        statsPanel.add(createStatCard("Librarians", String.valueOf(librarians), Color.ORANGE));
+        statsPanel.add(createStatCard("Members", String.valueOf(members), Color.CYAN));
+        statsPanel.revalidate();
+        statsPanel.repaint();
     }
 
     private void initComponents() {
@@ -32,24 +48,16 @@ public class UserManagementFrame extends JFrame {
         setLayout(new BorderLayout(0, 0));
         primeFrame(this);
 
-        add(new UiTheme.GradientHeader("People & Access", "Create and manage library accounts"), BorderLayout.NORTH);
+        add(new UiTheme.GradientHeader("People & Access", "Global User Registry"), BorderLayout.NORTH);
 
-        // Stats Panel
-        JPanel statsPanel = new JPanel(new GridLayout(1, 3, 15, 0));
-        statsPanel.setBackground(BG);
-        statsPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 10, 20));
-        statsPanel.add(createStatCard("Total Users", "128", ACCENT));
-        statsPanel.add(createStatCard("Librarians", "5", Color.ORANGE));
-        statsPanel.add(createStatCard("Members", "122", Color.CYAN));
-
-        // Top Panel
-        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 12));
-        topPanel.setBackground(CARD);
-        topPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(255,255,255,10)));
+        // Sidebar / Action Panel
+        JPanel actionToolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 12));
+        actionToolbar.setBackground(CARD);
+        actionToolbar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(45, 55, 75)));
         
         JButton btnAddUser = new JButton("Add New User");
-        JButton btnDeleteUser = new JButton("Delete Selected User");
-        JButton btnRefresh = new JButton("Refresh List");
+        JButton btnDeleteUser = new JButton("Remove Selected");
+        JButton btnRefresh = new JButton("Sync Data");
 
         stylePrimaryButton(btnAddUser);
         styleDangerButton(btnDeleteUser);
@@ -59,35 +67,38 @@ public class UserManagementFrame extends JFrame {
         btnDeleteUser.addActionListener(e -> deleteSelectedUser());
         btnRefresh.addActionListener(e -> loadUsers());
 
-        topPanel.add(btnAddUser);
-        topPanel.add(btnDeleteUser);
-        topPanel.add(btnRefresh);
+        actionToolbar.add(btnAddUser);
+        actionToolbar.add(btnDeleteUser);
+        actionToolbar.add(btnRefresh);
+
+        // Stats Panel
+        statsPanel = new JPanel(new GridLayout(1, 4, 20, 0)); // Extra slot for spacing
+        statsPanel.setBackground(BG);
+        statsPanel.setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
 
         // Table
-        String[] columnNames = {"ID", "Name", "Email", "Role"};
+        String[] columnNames = {"ID", "Full Name", "Email Address", "Access Level"};
         tableModel = new DefaultTableModel(columnNames, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
+            @Override public boolean isCellEditable(int row, int column) { return false; }
         };
         userTable = new JTable(tableModel);
         styleTable(userTable);
+        
         JScrollPane scroll = new JScrollPane(userTable);
-        scroll.getViewport().setBackground(CARD);
-        scroll.setBorder(BorderFactory.createEmptyBorder(10, 20, 20, 20));
+        scroll.getViewport().setBackground(BG);
+        scroll.setBorder(BorderFactory.createEmptyBorder(0, 25, 25, 25));
 
-        JPanel mainContent = new JPanel(new BorderLayout());
-        mainContent.setBackground(BG);
-        mainContent.add(topPanel, BorderLayout.NORTH);
+        JPanel mainWrapper = new JPanel(new BorderLayout());
+        mainWrapper.setBackground(BG);
+        mainWrapper.add(actionToolbar, BorderLayout.NORTH);
         
-        JPanel centerWrapper = new JPanel(new BorderLayout());
-        centerWrapper.setBackground(BG);
-        centerWrapper.add(statsPanel, BorderLayout.NORTH);
-        centerWrapper.add(scroll, BorderLayout.CENTER);
+        JPanel tableContent = new JPanel(new BorderLayout());
+        tableContent.setBackground(BG);
+        tableContent.add(statsPanel, BorderLayout.NORTH);
+        tableContent.add(scroll, BorderLayout.CENTER);
         
-        mainContent.add(centerWrapper, BorderLayout.CENTER);
-        add(mainContent, BorderLayout.CENTER);
+        mainWrapper.add(tableContent, BorderLayout.CENTER);
+        add(mainWrapper, BorderLayout.CENTER);
     }
 
     private void loadUsers() {
@@ -98,23 +109,27 @@ public class UserManagementFrame extends JFrame {
                 u.getId(), u.getName(), u.getEmail(), u.getRole()
             });
         }
+        refreshStats();
     }
 
     private void openAddUserDialog() {
-        // Reuse the RegisterFrame logic but slightly modified or just open it
-        // Since RegisterFrame disposes itself and opens LoginFrame, we might need to adjust it
-        // or create a dedicated AddUserDialog. Let's create a simple dialog here to avoid modifying RegisterFrame too much
-        // actually, modifying RegisterFrame to be reusable is better design.
-        // For now, let's create a quick dialog to keep it simple and isolated.
-        
         JDialog dialog = new JDialog(this, "Add New User", true);
-        dialog.setSize(350, 300);
-        dialog.setLayout(new GridLayout(6, 2, 10, 10));
+        dialog.setSize(400, 600); // Increased height to prevent clipping
+        dialog.setLayout(new BorderLayout());
         dialog.setLocationRelativeTo(this);
+        primeFrame(new JFrame()); // Just to set colors, but we'll do it manually for dialog
 
-        JTextField txtName = new JTextField();
-        JTextField txtEmail = new JTextField();
-        JPasswordField txtPass = new JPasswordField();
+        JPanel content = new JPanel(new GridBagLayout());
+        content.setBackground(CARD);
+        content.setBorder(BorderFactory.createEmptyBorder(20, 30, 20, 30));
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.insets = new Insets(8, 8, 8, 8);
+        gbc.gridx = 0;
+
+        JTextField txtName = new JTextField(20);
+        JTextField txtEmail = new JTextField(20);
+        JPasswordField txtPass = new JPasswordField(20);
         
         String[] roles;
         if ("ADMIN".equalsIgnoreCase(currentUser.getRole())) {
@@ -124,12 +139,17 @@ public class UserManagementFrame extends JFrame {
         }
         JComboBox<String> cmbRole = new JComboBox<>(roles);
 
-        dialog.add(new JLabel("  Name:")); dialog.add(txtName);
-        dialog.add(new JLabel("  Email:")); dialog.add(txtEmail);
-        dialog.add(new JLabel("  Password:")); dialog.add(txtPass);
-        dialog.add(new JLabel("  Role:")); dialog.add(cmbRole);
+        gbc.gridy = 0; content.add(new JLabel("Full Name"), gbc);
+        gbc.gridy = 1; content.add(txtName, gbc);
+        gbc.gridy = 2; content.add(new JLabel("Email Address"), gbc);
+        gbc.gridy = 3; content.add(txtEmail, gbc);
+        gbc.gridy = 4; content.add(new JLabel("Password"), gbc);
+        gbc.gridy = 5; content.add(txtPass, gbc);
+        gbc.gridy = 6; content.add(new JLabel("Role"), gbc);
+        gbc.gridy = 7; content.add(cmbRole, gbc);
 
         JButton btnSave = new JButton("Create User");
+        stylePrimaryButton(btnSave);
         btnSave.addActionListener(e -> {
             String name = txtName.getText();
             String email = txtEmail.getText();
@@ -150,8 +170,11 @@ public class UserManagementFrame extends JFrame {
             }
         });
 
-        dialog.add(new JLabel(""));
-        dialog.add(btnSave);
+        gbc.gridy = 8; gbc.insets = new Insets(20, 8, 8, 8);
+        content.add(btnSave, gbc);
+
+        dialog.add(new GradientHeader("New Account", "Add a member or librarian"), BorderLayout.NORTH);
+        dialog.add(content, BorderLayout.CENTER);
         dialog.setVisible(true);
     }
 

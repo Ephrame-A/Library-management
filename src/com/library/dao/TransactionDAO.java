@@ -8,6 +8,12 @@ public class TransactionDAO {
 
     // 1. Member requests a book
     public boolean requestBook(int userId, int bookId) {
+        // Check if user already has a pending request or active loan
+        if (hasActiveTransaction(userId)) {
+            System.out.println("User already has an active transaction.");
+            return false;
+        }
+
         String query = "INSERT INTO transactions (user_id, book_id, issue_date, due_date, status) VALUES (?, ?, CURDATE(), CURDATE(), 'PENDING')";
         String updateBookQuery = "UPDATE books SET quantity = quantity - 1 WHERE book_id = ? AND quantity > 0";
 
@@ -41,8 +47,31 @@ public class TransactionDAO {
         }
     }
 
+    // Helper to check for active transactions
+    public boolean hasActiveTransaction(int userId) {
+        String query = "SELECT COUNT(*) FROM transactions WHERE user_id = ? AND status IN ('PENDING', 'ISSUED', 'RETURN_PENDING')";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(query)) {
+            stmt.setInt(1, userId);
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
     // 2. Librarian approves the request (Issues the book)
     public boolean approveIssue(int transactionId, int days, int librarianId) {
+        // Check if user has any other issued books (Double check)
+        int userId = getUserIdByTransactionId(transactionId);
+        if (userId != -1 && hasIssuedBook(userId)) {
+             System.out.println("User already has an issued book.");
+             return false;
+        }
+
         String query = "UPDATE transactions SET status = 'ISSUED', issue_date = ?, due_date = ?, issued_by = ? WHERE transaction_id = ? AND status = 'PENDING'";
         
         try (Connection conn = DatabaseConnection.getConnection();
@@ -61,6 +90,36 @@ public class TransactionDAO {
             e.printStackTrace();
             return false;
         }
+    }
+
+    private int getUserIdByTransactionId(int transactionId) {
+        String query = "SELECT user_id FROM transactions WHERE transaction_id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(query)) {
+            stmt.setInt(1, transactionId);
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt("user_id");
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return -1;
+    }
+
+    private boolean hasIssuedBook(int userId) {
+        String query = "SELECT COUNT(*) FROM transactions WHERE user_id = ? AND status = 'ISSUED'";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(query)) {
+            stmt.setInt(1, userId);
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
     }
 
     // 3. Librarian rejects the request
@@ -95,6 +154,55 @@ public class TransactionDAO {
             e.printStackTrace();
             return false;
         }
+    }
+
+    // Get transaction count by status
+    public int getTransactionCountByStatus(String status) {
+        String query = "SELECT COUNT(*) FROM transactions WHERE status = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(query)) {
+            pstmt.setString(1, status);
+            ResultSet rs = pstmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    // Get transaction count by status for a specific user
+    public int getTransactionCountByStatus(int userId, String status) {
+        String query = "SELECT COUNT(*) FROM transactions WHERE user_id = ? AND status = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(query)) {
+            pstmt.setInt(1, userId);
+            pstmt.setString(2, status);
+            ResultSet rs = pstmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    // Get total books read (returned) by a user
+    public int getBooksReadCount(int userId) {
+        String query = "SELECT COUNT(*) FROM transactions WHERE user_id = ? AND status = 'RETURNED'";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(query)) {
+            pstmt.setInt(1, userId);
+            ResultSet rs = pstmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
     }
 
     // 4. Member requests to return (or drops off book)

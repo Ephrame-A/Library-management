@@ -31,18 +31,18 @@ public class TransactionManagementFrame extends JFrame {
         setLayout(new BorderLayout(0, 0));
         primeFrame(this);
 
-        add(new UiTheme.GradientHeader("Circulation Desk", "Approve issues, returns, and lost items"), BorderLayout.NORTH);
+        add(new UiTheme.GradientHeader("Circulation Desk", "Monitor & Approve Transactions"), BorderLayout.NORTH);
 
-        // Top Panel
-        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 12));
-        topPanel.setBackground(CARD);
-        topPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(255,255,255,10)));
+        // Action Toolbar
+        JPanel actionToolbar = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 12));
+        actionToolbar.setBackground(CARD);
+        actionToolbar.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(45, 55, 75)));
         
         JButton btnApprove = new JButton("Approve Issue");
         JButton btnReject = new JButton("Reject Request");
         JButton btnConfirmReturn = new JButton("Confirm Return");
         JButton btnMarkLost = new JButton("Mark as Lost");
-        JButton btnRefresh = new JButton("Refresh List");
+        JButton btnRefresh = new JButton("Sync History");
 
         stylePrimaryButton(btnApprove);
         styleDangerButton(btnReject);
@@ -56,14 +56,15 @@ public class TransactionManagementFrame extends JFrame {
         btnMarkLost.addActionListener(e -> markLostSelected());
         btnRefresh.addActionListener(e -> loadTransactions());
 
-        topPanel.add(btnApprove);
-        topPanel.add(btnReject);
-        topPanel.add(btnConfirmReturn);
-        topPanel.add(btnMarkLost);
-        topPanel.add(btnRefresh);
+        actionToolbar.add(btnApprove);
+        actionToolbar.add(btnReject);
+        actionToolbar.add(btnConfirmReturn);
+        actionToolbar.add(btnMarkLost);
+        actionToolbar.add(Box.createHorizontalStrut(30));
+        actionToolbar.add(btnRefresh);
 
-        // Table
-        String[] columnNames = {"ID", "Book ID", "User", "Book", "Issue Date", "Due Date", "Return Date", "Fine ($)", "Status", "Issued By", "Confirmed By"};
+        // Table Area
+        String[] columnNames = {"ID", "Book ID", "User", "Book Title", "Issue Date", "Due Date", "Return", "Fine", "Status", "Librarian", "Confirmed"};
         tableModel = new DefaultTableModel(columnNames, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
@@ -71,14 +72,15 @@ public class TransactionManagementFrame extends JFrame {
         styleTable(transactionTable);
 
         JScrollPane scroll = new JScrollPane(transactionTable);
-        scroll.getViewport().setBackground(CARD);
-        scroll.setBorder(BorderFactory.createEmptyBorder(10, 20, 20, 20));
+        scroll.getViewport().setBackground(BG);
+        scroll.setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
 
-        JPanel centerPanel = new JPanel(new BorderLayout());
-        centerPanel.setBackground(BG);
-        centerPanel.add(topPanel, BorderLayout.NORTH);
-        centerPanel.add(scroll, BorderLayout.CENTER);
-        add(centerPanel, BorderLayout.CENTER);
+        JPanel mainWrapper = new JPanel(new BorderLayout());
+        mainWrapper.setBackground(BG);
+        mainWrapper.add(actionToolbar, BorderLayout.NORTH);
+        mainWrapper.add(scroll, BorderLayout.CENTER);
+        
+        add(mainWrapper, BorderLayout.CENTER);
     }
 
     private void loadTransactions() {

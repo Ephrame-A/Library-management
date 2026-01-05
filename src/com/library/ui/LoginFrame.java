@@ -14,63 +14,93 @@ public class LoginFrame extends JFrame {
     private JTextField emailField;
     private JPasswordField passwordField;
     private JButton loginButton;
-    private JButton registerButton;
+    private JButton backButton;
     private UserDAO userDAO;
+    private String targetRole;
 
-    public LoginFrame() {
+    public LoginFrame(String targetRole) {
+        this.targetRole = targetRole;
         userDAO = new UserDAO();
         UiTheme.applyDefaults();
         initComponents();
     }
 
     private void initComponents() {
-        setTitle("Library Management System - Login");
-        setSize(450, 500);
+        String roleDisplay = targetRole.substring(0, 1).toUpperCase() + targetRole.substring(1).toLowerCase();
+        setTitle("Login - " + roleDisplay);
+        setSize(450, 550);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
         primeFrame(this);
 
-        add(new UiTheme.GradientHeader("Welcome Back", "Login to access your library account"), BorderLayout.NORTH);
+        add(new UiTheme.GradientHeader(roleDisplay + " Login", "Enter your credentials to continue"), BorderLayout.NORTH);
 
-        JPanel formPanel = new JPanel(new GridBagLayout());
+        JPanel mainPanel = new JPanel(new GridBagLayout());
+        mainPanel.setBackground(BG);
+        
+        JPanel formPanel = new JPanel();
+        formPanel.setLayout(new BoxLayout(formPanel, BoxLayout.Y_AXIS));
         formPanel.setBackground(CARD);
-        formPanel.setBorder(BorderFactory.createEmptyBorder(40, 50, 40, 50));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.insets = new Insets(12, 12, 12, 12);
-        gbc.gridx = 0;
+        formPanel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(255, 255, 255, 10), 1),
+            BorderFactory.createEmptyBorder(40, 45, 40, 45)
+        ));
+        formPanel.setMaximumSize(new Dimension(380, 450));
 
-        // Email
-        gbc.gridy = 0; formPanel.add(new JLabel("Email Address"), gbc);
-        gbc.gridy = 1; emailField = new JTextField(20); formPanel.add(emailField, gbc);
-
-        // Password
-        gbc.gridy = 2; formPanel.add(new JLabel("Password"), gbc);
-        gbc.gridy = 3; passwordField = new JPasswordField(20); formPanel.add(passwordField, gbc);
+        // Labels and Fields
+        JLabel lblEmail = new JLabel("Email Address");
+        lblEmail.setFont(UI_FONT_BOLD.deriveFont(12f));
+        lblEmail.setForeground(MUTED);
+        
+        emailField = new JTextField(20);
+        emailField.setMaximumSize(new Dimension(300, 45));
+        
+        JLabel lblPass = new JLabel("Password");
+        lblPass.setFont(UI_FONT_BOLD.deriveFont(12f));
+        lblPass.setForeground(MUTED);
+        
+        passwordField = new JPasswordField(20);
+        passwordField.setMaximumSize(new Dimension(300, 45));
 
         // Buttons
-        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 0));
-        buttonPanel.setBackground(CARD);
         loginButton = new JButton("Login");
-        registerButton = new JButton("Register");
-
+        backButton = new JButton("Back to Role Selection");
+        
         stylePrimaryButton(loginButton);
-        styleGhostButton(registerButton);
+        styleGhostButton(backButton);
+        
+        loginButton.setMaximumSize(new Dimension(300, 45));
+        backButton.setMaximumSize(new Dimension(300, 45));
+        
+        loginButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        backButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        emailField.setAlignmentX(Component.LEFT_ALIGNMENT);
+        passwordField.setAlignmentX(Component.LEFT_ALIGNMENT);
+        lblEmail.setAlignmentX(Component.LEFT_ALIGNMENT);
+        lblPass.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        // Add to form
+        formPanel.add(lblEmail);
+        formPanel.add(Box.createVerticalStrut(8));
+        formPanel.add(emailField);
+        formPanel.add(Box.createVerticalStrut(20));
+        formPanel.add(lblPass);
+        formPanel.add(Box.createVerticalStrut(8));
+        formPanel.add(passwordField);
+        formPanel.add(Box.createVerticalStrut(35));
+        formPanel.add(loginButton);
+        formPanel.add(Box.createVerticalStrut(12));
+        formPanel.add(backButton);
+
+        mainPanel.add(formPanel);
+        add(mainPanel, BorderLayout.CENTER);
 
         loginButton.addActionListener(e -> handleLogin());
-        registerButton.addActionListener(e -> {
+        backButton.addActionListener(e -> {
             this.dispose();
-            new RegisterFrame().setVisible(true);
+            new WelcomeFrame().setVisible(true);
         });
-
-        buttonPanel.add(loginButton);
-        buttonPanel.add(registerButton);
-        
-        gbc.gridy = 4; gbc.insets = new Insets(40, 12, 12, 12);
-        formPanel.add(buttonPanel, gbc);
-
-        add(formPanel, BorderLayout.CENTER);
     }
 
     private void handleLogin() {
@@ -86,6 +116,10 @@ public class LoginFrame extends JFrame {
         User user = userDAO.authenticate(email, password);
 
         if (user != null) {
+            if (!user.getRole().equalsIgnoreCase(targetRole)) {
+                JOptionPane.showMessageDialog(this, "Access Denied: You are not a " + targetRole, "Role Mismatch", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
             // Close login window
             this.dispose();
             // Polymorphism in action: Open the correct dashboard based on user type

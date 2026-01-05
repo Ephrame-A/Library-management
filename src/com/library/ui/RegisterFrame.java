@@ -34,28 +34,41 @@ public class RegisterFrame extends JFrame {
 
         add(new UiTheme.GradientHeader("Join Us", "Create your library account"), BorderLayout.NORTH);
 
-        JPanel formPanel = new JPanel(new GridBagLayout());
+        JPanel mainPanel = new JPanel(new GridBagLayout());
+        mainPanel.setBackground(BG);
+        
+        JPanel formPanel = new JPanel();
+        formPanel.setLayout(new BoxLayout(formPanel, BoxLayout.Y_AXIS));
         formPanel.setBackground(CARD);
-        formPanel.setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.insets = new Insets(10, 10, 10, 10);
-        gbc.gridx = 0;
+        formPanel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(255, 255, 255, 10), 1),
+            BorderFactory.createEmptyBorder(30, 45, 30, 45)
+        ));
+        formPanel.setPreferredSize(new Dimension(380, 520));
 
-        // Name
-        gbc.gridy = 0; formPanel.add(new JLabel("Full Name"), gbc);
-        gbc.gridy = 1; nameField = new JTextField(20); formPanel.add(nameField, gbc);
+        // Labels and Fields
+        JLabel lblName = new JLabel("Full Name");
+        lblName.setFont(UI_FONT_BOLD.deriveFont(12f));
+        lblName.setForeground(MUTED);
+        nameField = new JTextField(20);
+        nameField.setMaximumSize(new Dimension(300, 40));
 
-        // Email
-        gbc.gridy = 2; formPanel.add(new JLabel("Email Address"), gbc);
-        gbc.gridy = 3; emailField = new JTextField(20); formPanel.add(emailField, gbc);
+        JLabel lblEmail = new JLabel("Email Address");
+        lblEmail.setFont(UI_FONT_BOLD.deriveFont(12f));
+        lblEmail.setForeground(MUTED);
+        emailField = new JTextField(20);
+        emailField.setMaximumSize(new Dimension(300, 40));
 
-        // Password
-        gbc.gridy = 4; formPanel.add(new JLabel("Password"), gbc);
-        gbc.gridy = 5; passwordField = new JPasswordField(20); formPanel.add(passwordField, gbc);
+        JLabel lblPass = new JLabel("Password");
+        lblPass.setFont(UI_FONT_BOLD.deriveFont(12f));
+        lblPass.setForeground(MUTED);
+        passwordField = new JPasswordField(20);
+        passwordField.setMaximumSize(new Dimension(300, 40));
 
-        // Role
-        gbc.gridy = 6; formPanel.add(new JLabel("Account Type"), gbc);
+        JLabel lblRole = new JLabel("Account Type");
+        lblRole.setFont(UI_FONT_BOLD.deriveFont(12f));
+        lblRole.setForeground(MUTED);
+        
         java.util.List<String> roles = new java.util.ArrayList<>();
         roles.add("MEMBER");
         roles.add("LIBRARIAN");
@@ -63,30 +76,53 @@ public class RegisterFrame extends JFrame {
             roles.add("ADMIN");
         }
         roleComboBox = new JComboBox<>(roles.toArray(new String[0]));
-        gbc.gridy = 7; formPanel.add(roleComboBox, gbc);
+        roleComboBox.setMaximumSize(new Dimension(300, 40));
 
         // Buttons
-        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 0));
-        buttonPanel.setBackground(CARD);
         registerButton = new JButton("Create Account");
         backButton = new JButton("Back to Login");
-
+        
         stylePrimaryButton(registerButton);
         styleGhostButton(backButton);
+        
+        registerButton.setMaximumSize(new Dimension(300, 45));
+        backButton.setMaximumSize(new Dimension(300, 45));
+
+        // Alignments
+        Component[] components = {lblName, nameField, lblEmail, emailField, lblPass, passwordField, lblRole, roleComboBox, registerButton, backButton};
+        for (Component c : components) {
+            ((JComponent)c).setAlignmentX(Component.LEFT_ALIGNMENT);
+        }
+
+        // Add to form
+        formPanel.add(lblName);
+        formPanel.add(Box.createVerticalStrut(5));
+        formPanel.add(nameField);
+        formPanel.add(Box.createVerticalStrut(15));
+        formPanel.add(lblEmail);
+        formPanel.add(Box.createVerticalStrut(5));
+        formPanel.add(emailField);
+        formPanel.add(Box.createVerticalStrut(15));
+        formPanel.add(lblPass);
+        formPanel.add(Box.createVerticalStrut(5));
+        formPanel.add(passwordField);
+        formPanel.add(Box.createVerticalStrut(15));
+        formPanel.add(lblRole);
+        formPanel.add(Box.createVerticalStrut(5));
+        formPanel.add(roleComboBox);
+        formPanel.add(Box.createVerticalStrut(30));
+        formPanel.add(registerButton);
+        formPanel.add(Box.createVerticalStrut(10));
+        formPanel.add(backButton);
+
+        mainPanel.add(formPanel);
+        add(mainPanel, BorderLayout.CENTER);
 
         registerButton.addActionListener(e -> handleRegister());
         backButton.addActionListener(e -> {
             this.dispose();
-            new LoginFrame().setVisible(true);
+            new WelcomeFrame().setVisible(true);
         });
-
-        buttonPanel.add(registerButton);
-        buttonPanel.add(backButton);
-        
-        gbc.gridy = 8; gbc.insets = new Insets(30, 10, 10, 10);
-        formPanel.add(buttonPanel, gbc);
-
-        add(formPanel, BorderLayout.CENTER);
     }
 
     private void handleRegister() {
@@ -103,7 +139,7 @@ public class RegisterFrame extends JFrame {
         if (userDAO.register(name, email, password, role)) {
             JOptionPane.showMessageDialog(this, "Registration Successful! You can now login.");
             this.dispose();
-            new LoginFrame().setVisible(true);
+            new WelcomeFrame().setVisible(true);
         } else {
             JOptionPane.showMessageDialog(this, "Registration Failed. Email might already exist.", "Error", JOptionPane.ERROR_MESSAGE);
         }
