@@ -38,20 +38,20 @@ public class MemberDashboard extends JFrame {
 
         JTabbedPane tabbedPane = new JTabbedPane();
 
-        // --- TAB 1: Search & Borrow ---
+        // --- TAB 1: Search & Request ---
         JPanel searchPanel = new JPanel(new BorderLayout());
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
         searchField = new JTextField(20);
         JButton btnSearch = new JButton("Search");
-        JButton btnBorrow = new JButton("Borrow Selected Book");
+        JButton btnRequest = new JButton("Request Book");
         
         btnSearch.addActionListener(e -> loadBooks(searchField.getText()));
-        btnBorrow.addActionListener(e -> borrowSelectedBook());
+        btnRequest.addActionListener(e -> requestSelectedBook());
 
         topPanel.add(new JLabel("Search: "));
         topPanel.add(searchField);
         topPanel.add(btnSearch);
-        topPanel.add(btnBorrow);
+        topPanel.add(btnRequest);
         searchPanel.add(topPanel, BorderLayout.NORTH);
 
         String[] columnNames = {"ID", "ISBN", "Title", "Author", "Category", "Available Qty"};
@@ -60,23 +60,23 @@ public class MemberDashboard extends JFrame {
         };
         bookTable = new JTable(tableModel);
         searchPanel.add(new JScrollPane(bookTable), BorderLayout.CENTER);
-        tabbedPane.addTab("Search & Borrow", searchPanel);
+        tabbedPane.addTab("Search & Request", searchPanel);
 
         // --- TAB 2: My Borrowed Books ---
         JPanel myBooksPanel = new JPanel(new BorderLayout());
         JPanel myBooksTop = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JButton btnReturn = new JButton("Return Selected Book");
+        JButton btnReturn = new JButton("Return / Drop Off");
         btnReturn.addActionListener(e -> returnSelectedBook());
         myBooksTop.add(btnReturn);
         myBooksPanel.add(myBooksTop, BorderLayout.NORTH);
 
-        String[] borrowedColumns = {"Trans ID", "Book ID", "Title", "Issue Date", "Due Date"};
+        String[] borrowedColumns = {"Trans ID", "Book ID", "Title", "Issue Date", "Due Date", "Status"};
         borrowedModel = new DefaultTableModel(borrowedColumns, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         borrowedTable = new JTable(borrowedModel);
         myBooksPanel.add(new JScrollPane(borrowedTable), BorderLayout.CENTER);
-        tabbedPane.addTab("My Borrowed Books", myBooksPanel);
+        tabbedPane.addTab("My Books", myBooksPanel);
 
         add(tabbedPane, BorderLayout.CENTER);
 
@@ -104,7 +104,7 @@ public class MemberDashboard extends JFrame {
         }
     }
 
-    private void borrowSelectedBook() {
+    private void requestSelectedBook() {
         int row = bookTable.getSelectedRow();
         if (row != -1) {
             int bookId = (int) tableModel.getValueAt(row, 0);
@@ -115,12 +115,15 @@ public class MemberDashboard extends JFrame {
                 return;
             }
 
-            if (transactionDAO.issueBook(user.getId(), bookId, 14)) {
-                JOptionPane.showMessageDialog(this, "Borrowed successfully!");
-                loadBooks(searchField.getText());
-                loadBorrowedBooks();
-            } else {
-                JOptionPane.showMessageDialog(this, "Error borrowing book.");
+            int confirm = JOptionPane.showConfirmDialog(this, "Request this book? You must pick it up from the library.", "Confirm Request", JOptionPane.YES_NO_OPTION);
+            if (confirm == JOptionPane.YES_OPTION) {
+                if (transactionDAO.requestBook(user.getId(), bookId)) {
+                    JOptionPane.showMessageDialog(this, "Request sent! Please visit the library to pick up your book.");
+                    loadBooks(searchField.getText());
+                    loadBorrowedBooks();
+                } else {
+                    JOptionPane.showMessageDialog(this, "Error requesting book.");
+                }
             }
         } else {
             JOptionPane.showMessageDialog(this, "Select a book first.");
@@ -131,21 +134,25 @@ public class MemberDashboard extends JFrame {
         int row = borrowedTable.getSelectedRow();
         if (row != -1) {
             int transId = (int) borrowedModel.getValueAt(row, 0);
-            int bookId = (int) borrowedModel.getValueAt(row, 1);
+            String status = (String) borrowedModel.getValueAt(row, 5);
 
-            double fine = transactionDAO.returnBook(transId, bookId);
-            if (fine >= 0) {
-                String message = "Book returned successfully!";
-                if (fine > 0) {
-                    message += String.format("\nOverdue fine: $%.2f", fine);
+            if ("PENDING".equals(status)) {
+                JOptionPane.showMessageDialog(this, "This book hasn't been issued yet.");
+                return;
+            }
+            if ("RETURN_PENDING".equals(status)) {
+                JOptionPane.showMessageDialog(this, "Return already requested. Please hand the book to a librarian.");
+                return;
+            }
+
+            int confirm = JOptionPane.showConfirmDialog(this, "Request to return this book?", "Confirm Return", JOptionPane.YES_NO_OPTION);
+            if (confirm == JOptionPane.YES_OPTION) {
+                if (transactionDAO.requestReturn(transId)) {
+                    JOptionPane.showMessageDialog(this, "Return requested! Please hand the book to a librarian to finalize.");
+                    loadBorrowedBooks();
                 } else {
-                    message += "\nNo fine - returned on time.";
+                    JOptionPane.showMessageDialog(this, "Error requesting return.");
                 }
-                JOptionPane.showMessageDialog(this, message);
-                loadBooks(searchField.getText());
-                loadBorrowedBooks();
-            } else {
-                JOptionPane.showMessageDialog(this, "Error returning book.");
             }
         } else {
             JOptionPane.showMessageDialog(this, "Select a borrowed book first.");
