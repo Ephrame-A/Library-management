@@ -48,13 +48,25 @@ public class LoginFrame extends JFrame {
         // Login Button
         JPanel buttonPanel = new JPanel(new FlowLayout());
         loginButton = new JButton("Login");
+        JButton registerButton = new JButton("Register");
+
         loginButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
                 handleLogin();
             }
         });
+
+        registerButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                dispose();
+                new RegisterFrame().setVisible(true);
+            }
+        });
+
         buttonPanel.add(loginButton);
+        buttonPanel.add(registerButton);
         add(buttonPanel);
     }
 
