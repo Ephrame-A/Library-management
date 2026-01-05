@@ -133,8 +133,15 @@ public class MemberDashboard extends JFrame {
             int transId = (int) borrowedModel.getValueAt(row, 0);
             int bookId = (int) borrowedModel.getValueAt(row, 1);
 
-            if (transactionDAO.returnBook(transId, bookId)) {
-                JOptionPane.showMessageDialog(this, "Book returned successfully! Check console for fine details if any.");
+            double fine = transactionDAO.returnBook(transId, bookId);
+            if (fine >= 0) {
+                String message = "Book returned successfully!";
+                if (fine > 0) {
+                    message += String.format("\nOverdue fine: $%.2f", fine);
+                } else {
+                    message += "\nNo fine - returned on time.";
+                }
+                JOptionPane.showMessageDialog(this, message);
                 loadBooks(searchField.getText());
                 loadBorrowedBooks();
             } else {

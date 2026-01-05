@@ -50,8 +50,8 @@ public class TransactionDAO {
         }
     }
 
-    // Return a book and calculate fine
-    public boolean returnBook(int transactionId, int bookId) {
+    // Return a book and calculate fine - returns the fine amount
+    public double returnBook(int transactionId, int bookId) {
         String selectQuery = "SELECT due_date FROM transactions WHERE transaction_id = ?";
         String updateQuery = "UPDATE transactions SET return_date = ?, status = 'RETURNED', fine = ? WHERE transaction_id = ?";
         String updateBookQuery = "UPDATE books SET quantity = quantity + 1 WHERE book_id = ?";
@@ -89,19 +89,19 @@ public class TransactionDAO {
 
                 if (rows > 0 && updateRows > 0) {
                     conn.commit();
-                    return true;
+                    return fine; // Return the fine amount
                 } else {
                     conn.rollback();
-                    return false;
+                    return -1; // Error indicator
                 }
             } catch (SQLException e) {
                 conn.rollback();
                 e.printStackTrace();
-                return false;
+                return -1;
             }
         } catch (SQLException e) {
             e.printStackTrace();
-            return false;
+            return -1;
         }
     }
 
