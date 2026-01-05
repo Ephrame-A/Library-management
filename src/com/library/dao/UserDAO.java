@@ -54,4 +54,47 @@ public class UserDAO {
             return false;
         }
     }
+
+    // Get all users (for Admin/Librarian)
+    public java.util.List<User> getAllUsers() {
+        java.util.List<User> users = new java.util.ArrayList<>();
+        String query = "SELECT * FROM users";
+        
+        try (Connection conn = DatabaseConnection.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(query)) {
+            
+            while (rs.next()) {
+                int id = rs.getInt("user_id");
+                String name = rs.getString("name");
+                String email = rs.getString("email");
+                String role = rs.getString("role");
+                // Password is not needed for listing, passing null or empty
+                
+                if ("LIBRARIAN".equals(role)) {
+                    users.add(new Librarian(id, name, email, ""));
+                } else {
+                    users.add(new Member(id, name, email, ""));
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return users;
+    }
+
+    // Delete a user
+    public boolean deleteUser(int userId) {
+        String query = "DELETE FROM users WHERE user_id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(query)) {
+            
+            stmt.setInt(1, userId);
+            int rows = stmt.executeUpdate();
+            return rows > 0;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
 }
