@@ -6,6 +6,8 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.List;
 
+import static com.library.ui.UiTheme.*;
+
 public class TransactionManagementFrame extends JFrame {
 
     private TransactionDAO transactionDAO;
@@ -15,6 +17,7 @@ public class TransactionManagementFrame extends JFrame {
 
     public TransactionManagementFrame(int librarianId) {
         this.currentLibrarianId = librarianId;
+        UiTheme.applyDefaults();
         transactionDAO = new TransactionDAO();
         initComponents();
         loadTransactions();
@@ -22,18 +25,28 @@ public class TransactionManagementFrame extends JFrame {
 
     private void initComponents() {
         setTitle("Transaction History & Monitoring");
-        setSize(1000, 600);
+        setSize(1050, 640);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout());
+        setLayout(new BorderLayout(10, 10));
+        primeFrame(this);
+
+        add(new UiTheme.GradientHeader("Circulation Desk", "Approve issues, returns, and lost items"), BorderLayout.NORTH);
 
         // Top Panel
-        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 12));
+        topPanel.setBackground(CARD);
         JButton btnApprove = new JButton("Approve Issue");
         JButton btnReject = new JButton("Reject Request");
         JButton btnConfirmReturn = new JButton("Confirm Return");
         JButton btnMarkLost = new JButton("Mark as Lost");
         JButton btnRefresh = new JButton("Refresh List");
+
+        stylePrimaryButton(btnApprove);
+        styleGhostButton(btnReject);
+        styleGhostButton(btnConfirmReturn);
+        styleGhostButton(btnMarkLost);
+        styleGhostButton(btnRefresh);
 
         btnApprove.addActionListener(e -> approveSelected());
         btnReject.addActionListener(e -> rejectSelected());
@@ -54,7 +67,17 @@ public class TransactionManagementFrame extends JFrame {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         transactionTable = new JTable(tableModel);
-        add(new JScrollPane(transactionTable), BorderLayout.CENTER);
+        styleTable(transactionTable);
+
+        JScrollPane scroll = new JScrollPane(transactionTable);
+        scroll.getViewport().setBackground(CARD);
+        scroll.setBorder(BorderFactory.createEmptyBorder(6, 12, 12, 12));
+
+        JPanel centerPanel = new JPanel(new BorderLayout());
+        centerPanel.setBackground(BG);
+        centerPanel.add(topPanel, BorderLayout.NORTH);
+        centerPanel.add(scroll, BorderLayout.CENTER);
+        add(centerPanel, BorderLayout.CENTER);
     }
 
     private void loadTransactions() {

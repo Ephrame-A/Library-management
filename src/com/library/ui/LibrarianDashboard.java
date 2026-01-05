@@ -8,6 +8,9 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.List;
 
+// Uses UiTheme for a modern Swing look
+import static com.library.ui.UiTheme.*;
+
 public class LibrarianDashboard extends JFrame {
     
     private User user;
@@ -18,24 +21,38 @@ public class LibrarianDashboard extends JFrame {
     public LibrarianDashboard(User user) {
         this.user = user;
         this.bookDAO = new BookDAO();
+        UiTheme.applyDefaults();
         initComponents();
         loadBooks();
     }
 
     private void initComponents() {
         setTitle("Librarian Dashboard - " + user.getName());
-        setSize(900, 600);
+        setSize(960, 620);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout());
+        setLayout(new BorderLayout(10, 10));
+        primeFrame(this);
+
+        // Header
+        add(new UiTheme.GradientHeader("Library Control", "Manage inventory, staff, and transactions"), BorderLayout.NORTH);
 
         // Top Panel (Actions)
-        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 12));
+        topPanel.setBackground(CARD);
+        topPanel.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
+
         JButton btnAddBook = new JButton("Add New Book");
         JButton btnDeleteBook = new JButton("Delete Selected Book");
         JButton btnManageUsers = new JButton("Manage Users");
         JButton btnViewTransactions = new JButton("View Transactions");
         JButton btnLogout = new JButton("Logout");
+
+        stylePrimaryButton(btnAddBook);
+        styleGhostButton(btnDeleteBook);
+        styleGhostButton(btnManageUsers);
+        styleGhostButton(btnViewTransactions);
+        styleGhostButton(btnLogout);
         
         btnAddBook.addActionListener(e -> showAddBookDialog());
         btnDeleteBook.addActionListener(e -> deleteSelectedBook());
@@ -48,13 +65,24 @@ public class LibrarianDashboard extends JFrame {
         topPanel.add(btnManageUsers);
         topPanel.add(btnViewTransactions);
         topPanel.add(btnLogout);
-        add(topPanel, BorderLayout.NORTH);
 
         // Center Panel (Book List)
         String[] columnNames = {"ID", "ISBN", "Title", "Author", "Category", "Qty", "Price ($)"};
-        tableModel = new DefaultTableModel(columnNames, 0);
+        tableModel = new DefaultTableModel(columnNames, 0) {
+            @Override public boolean isCellEditable(int r, int c) { return false; }
+        };
         bookTable = new JTable(tableModel);
-        add(new JScrollPane(bookTable), BorderLayout.CENTER);
+        styleTable(bookTable);
+
+        JScrollPane scroll = new JScrollPane(bookTable);
+        scroll.getViewport().setBackground(CARD);
+        scroll.setBorder(BorderFactory.createEmptyBorder(6, 12, 12, 12));
+
+        JPanel centerPanel = new JPanel(new BorderLayout());
+        centerPanel.setBackground(BG);
+        centerPanel.add(topPanel, BorderLayout.NORTH);
+        centerPanel.add(scroll, BorderLayout.CENTER);
+        add(centerPanel, BorderLayout.CENTER);
     }
 
     private void loadBooks() {

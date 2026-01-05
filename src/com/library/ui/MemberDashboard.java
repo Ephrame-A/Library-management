@@ -9,6 +9,7 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.List;
 
+import static com.library.ui.UiTheme.*;
 public class MemberDashboard extends JFrame {
     
     private User user;
@@ -24,6 +25,7 @@ public class MemberDashboard extends JFrame {
         this.user = user;
         this.bookDAO = new BookDAO();
         this.transactionDAO = new TransactionDAO();
+        UiTheme.applyDefaults();
         initComponents();
         loadBooks("");
         loadBorrowedBooks();
@@ -31,19 +33,28 @@ public class MemberDashboard extends JFrame {
 
     private void initComponents() {
         setTitle("Member Dashboard - " + user.getName());
-        setSize(900, 600);
+        setSize(960, 620);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout());
+        setLayout(new BorderLayout(10, 10));
+        primeFrame(this);
+
+        add(new UiTheme.GradientHeader("Discover & Borrow", "Request books and track your loans"), BorderLayout.NORTH);
 
         JTabbedPane tabbedPane = new JTabbedPane();
+        tabbedPane.setBackground(BG);
+        tabbedPane.setForeground(TEXT);
 
         // --- TAB 1: Search & Request ---
         JPanel searchPanel = new JPanel(new BorderLayout());
-        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        searchPanel.setBackground(BG);
+        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 10));
+        topPanel.setBackground(CARD);
         searchField = new JTextField(20);
         JButton btnSearch = new JButton("Search");
         JButton btnRequest = new JButton("Request Book");
+        styleGhostButton(btnSearch);
+        stylePrimaryButton(btnRequest);
         
         btnSearch.addActionListener(e -> loadBooks(searchField.getText()));
         btnRequest.addActionListener(e -> requestSelectedBook());
@@ -59,13 +70,20 @@ public class MemberDashboard extends JFrame {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         bookTable = new JTable(tableModel);
-        searchPanel.add(new JScrollPane(bookTable), BorderLayout.CENTER);
+        styleTable(bookTable);
+        JScrollPane booksScroll = new JScrollPane(bookTable);
+        booksScroll.getViewport().setBackground(CARD);
+        booksScroll.setBorder(BorderFactory.createEmptyBorder(6, 12, 12, 12));
+        searchPanel.add(booksScroll, BorderLayout.CENTER);
         tabbedPane.addTab("Search & Request", searchPanel);
 
         // --- TAB 2: My Borrowed Books ---
         JPanel myBooksPanel = new JPanel(new BorderLayout());
-        JPanel myBooksTop = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        myBooksPanel.setBackground(BG);
+        JPanel myBooksTop = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 10));
+        myBooksTop.setBackground(CARD);
         JButton btnReturn = new JButton("Return / Drop Off");
+        stylePrimaryButton(btnReturn);
         btnReturn.addActionListener(e -> returnSelectedBook());
         myBooksTop.add(btnReturn);
         myBooksPanel.add(myBooksTop, BorderLayout.NORTH);
@@ -75,15 +93,21 @@ public class MemberDashboard extends JFrame {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
         borrowedTable = new JTable(borrowedModel);
-        myBooksPanel.add(new JScrollPane(borrowedTable), BorderLayout.CENTER);
+        styleTable(borrowedTable);
+        JScrollPane borrowedScroll = new JScrollPane(borrowedTable);
+        borrowedScroll.getViewport().setBackground(CARD);
+        borrowedScroll.setBorder(BorderFactory.createEmptyBorder(6, 12, 12, 12));
+        myBooksPanel.add(borrowedScroll, BorderLayout.CENTER);
         tabbedPane.addTab("My Books", myBooksPanel);
 
         add(tabbedPane, BorderLayout.CENTER);
 
         // Logout at the bottom
         JButton btnLogout = new JButton("Logout");
+        styleGhostButton(btnLogout);
         btnLogout.addActionListener(e -> logout());
         JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        bottomPanel.setBackground(BG);
         bottomPanel.add(btnLogout);
         add(bottomPanel, BorderLayout.SOUTH);
     }

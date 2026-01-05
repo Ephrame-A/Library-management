@@ -7,6 +7,8 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.List;
 
+import static com.library.ui.UiTheme.*;
+
 public class UserManagementFrame extends JFrame {
 
     private UserDAO userDAO;
@@ -16,6 +18,7 @@ public class UserManagementFrame extends JFrame {
 
     public UserManagementFrame(User currentUser) {
         this.currentUser = currentUser;
+        UiTheme.applyDefaults();
         userDAO = new UserDAO();
         initComponents();
         loadUsers();
@@ -23,16 +26,24 @@ public class UserManagementFrame extends JFrame {
 
     private void initComponents() {
         setTitle("User Management");
-        setSize(800, 500);
+        setSize(880, 520);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout());
+        setLayout(new BorderLayout(10, 10));
+        primeFrame(this);
+
+        add(new UiTheme.GradientHeader("People & Access", "Create and manage library accounts"), BorderLayout.NORTH);
 
         // Top Panel
-        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 12));
+        topPanel.setBackground(CARD);
         JButton btnAddUser = new JButton("Add New User");
         JButton btnDeleteUser = new JButton("Delete Selected User");
         JButton btnRefresh = new JButton("Refresh List");
+
+        stylePrimaryButton(btnAddUser);
+        styleGhostButton(btnDeleteUser);
+        styleGhostButton(btnRefresh);
 
         btnAddUser.addActionListener(e -> openAddUserDialog());
         btnDeleteUser.addActionListener(e -> deleteSelectedUser());
@@ -41,7 +52,6 @@ public class UserManagementFrame extends JFrame {
         topPanel.add(btnAddUser);
         topPanel.add(btnDeleteUser);
         topPanel.add(btnRefresh);
-        add(topPanel, BorderLayout.NORTH);
 
         // Table
         String[] columnNames = {"ID", "Name", "Email", "Role"};
@@ -52,7 +62,16 @@ public class UserManagementFrame extends JFrame {
             }
         };
         userTable = new JTable(tableModel);
-        add(new JScrollPane(userTable), BorderLayout.CENTER);
+        styleTable(userTable);
+        JScrollPane scroll = new JScrollPane(userTable);
+        scroll.getViewport().setBackground(CARD);
+        scroll.setBorder(BorderFactory.createEmptyBorder(6, 12, 12, 12));
+
+        JPanel centerPanel = new JPanel(new BorderLayout());
+        centerPanel.setBackground(BG);
+        centerPanel.add(topPanel, BorderLayout.NORTH);
+        centerPanel.add(scroll, BorderLayout.CENTER);
+        add(centerPanel, BorderLayout.CENTER);
     }
 
     private void loadUsers() {
