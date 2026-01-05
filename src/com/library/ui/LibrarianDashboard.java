@@ -99,7 +99,7 @@ public class LibrarianDashboard extends JFrame {
                     loadBooks();
                     dialog.dispose();
                 } else {
-                    JOptionPane.showMessageDialog(dialog, "Error adding book. ISBN might be duplicate.");
+                    JOptionPane.showMessageDialog(dialog, "Error adding book. Please check console for details.", "Database Error", JOptionPane.ERROR_MESSAGE);
                 }
             } catch (NumberFormatException ex) {
                 JOptionPane.showMessageDialog(dialog, "Quantity must be a number.");
