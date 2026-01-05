@@ -1,0 +1,137 @@
+package com.library.ui;
+
+import com.library.dao.BookDAO;
+import com.library.model.Book;
+import com.library.model.User;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.util.List;
+
+public class LibrarianDashboard extends JFrame {
+    
+    private User user;
+    private BookDAO bookDAO;
+    private JTable bookTable;
+    private DefaultTableModel tableModel;
+
+    public LibrarianDashboard(User user) {
+        this.user = user;
+        this.bookDAO = new BookDAO();
+        initComponents();
+        loadBooks();
+    }
+
+    private void initComponents() {
+        setTitle("Librarian Dashboard - " + user.getName());
+        setSize(900, 600);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout());
+
+        // Top Panel (Actions)
+        JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton btnAddBook = new JButton("Add New Book");
+        JButton btnDeleteBook = new JButton("Delete Selected Book");
+        JButton btnLogout = new JButton("Logout");
+        
+        btnAddBook.addActionListener(e -> showAddBookDialog());
+        btnDeleteBook.addActionListener(e -> deleteSelectedBook());
+        btnLogout.addActionListener(e -> logout());
+
+        topPanel.add(btnAddBook);
+        topPanel.add(btnDeleteBook);
+        topPanel.add(btnLogout);
+        add(topPanel, BorderLayout.NORTH);
+
+        // Center Panel (Book List)
+        String[] columnNames = {"ID", "ISBN", "Title", "Author", "Category", "Qty"};
+        tableModel = new DefaultTableModel(columnNames, 0);
+        bookTable = new JTable(tableModel);
+        add(new JScrollPane(bookTable), BorderLayout.CENTER);
+    }
+
+    private void loadBooks() {
+        tableModel.setRowCount(0); // Clear existing data
+        List<Book> books = bookDAO.getAllBooks();
+        for (Book b : books) {
+            tableModel.addRow(new Object[]{
+                b.getId(), b.getIsbn(), b.getTitle(), b.getAuthor(), b.getCategory(), b.getQuantity()
+            });
+        }
+    }
+
+    private void showAddBookDialog() {
+        JDialog dialog = new JDialog(this, "Add New Book", true);
+        dialog.setSize(350, 300);
+        dialog.setLayout(new GridLayout(6, 2, 10, 10));
+        dialog.setLocationRelativeTo(this);
+
+        JTextField txtIsbn = new JTextField();
+        JTextField txtTitle = new JTextField();
+        JTextField txtAuthor = new JTextField();
+        JTextField txtCategory = new JTextField();
+        JTextField txtQty = new JTextField();
+
+        dialog.add(new JLabel("  ISBN:")); dialog.add(txtIsbn);
+        dialog.add(new JLabel("  Title:")); dialog.add(txtTitle);
+        dialog.add(new JLabel("  Author:")); dialog.add(txtAuthor);
+        dialog.add(new JLabel("  Category:")); dialog.add(txtCategory);
+        dialog.add(new JLabel("  Quantity:")); dialog.add(txtQty);
+
+        JButton btnSave = new JButton("Save Book");
+        btnSave.addActionListener(e -> {
+            try {
+                String isbn = txtIsbn.getText();
+                String title = txtTitle.getText();
+                String author = txtAuthor.getText();
+                String category = txtCategory.getText();
+                int qty = Integer.parseInt(txtQty.getText());
+
+                if (isbn.isEmpty() || title.isEmpty() || author.isEmpty()) {
+                    JOptionPane.showMessageDialog(dialog, "Please fill all fields.");
+                    return;
+                }
+
+                Book newBook = new Book(0, isbn, title, author, category, qty);
+                if (bookDAO.addBook(newBook)) {
+                    JOptionPane.showMessageDialog(dialog, "Book Added Successfully!");
+                    loadBooks();
+                    dialog.dispose();
+                } else {
+                    JOptionPane.showMessageDialog(dialog, "Error adding book. ISBN might be duplicate.");
+                }
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(dialog, "Quantity must be a number.");
+            }
+        });
+
+        dialog.add(new JLabel("")); // Spacer
+        dialog.add(btnSave);
+        dialog.setVisible(true);
+    }
+
+    private void deleteSelectedBook() {
+        int row = bookTable.getSelectedRow();
+        if (row != -1) {
+            int bookId = (int) tableModel.getValueAt(row, 0);
+            int confirm = JOptionPane.showConfirmDialog(this, "Are you sure you want to delete this book?", "Confirm Delete", JOptionPane.YES_NO_OPTION);
+            
+            if (confirm == JOptionPane.YES_OPTION) {
+                if (bookDAO.deleteBook(bookId)) {
+                    loadBooks();
+                    JOptionPane.showMessageDialog(this, "Book Deleted");
+                } else {
+                    JOptionPane.showMessageDialog(this, "Error deleting book");
+                }
+            }
+        } else {
+            JOptionPane.showMessageDialog(this, "Please select a book first");
+        }
+    }
+
+    private void logout() {
+        this.dispose();
+        new LoginFrame().setVisible(true);
+    }
+}
