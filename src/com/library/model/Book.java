@@ -7,14 +7,16 @@ public class Book {
     private String author;
     private String category;
     private int quantity;
+    private double price;
 
-    public Book(int id, String isbn, String title, String author, String category, int quantity) {
+    public Book(int id, String isbn, String title, String author, String category, int quantity, double price) {
         this.id = id;
         this.isbn = isbn;
         this.title = title;
         this.author = author;
         this.category = category;
         this.quantity = quantity;
+        this.price = price;
     }
 
     // Getters and Setters
@@ -39,4 +41,7 @@ public class Book {
             this.quantity = quantity; 
         }
     }
+
+    public double getPrice() { return price; }
+    public void setPrice(double price) { this.price = price; }
 }

@@ -39,8 +39,8 @@ public class LibrarianDashboard extends JFrame {
         
         btnAddBook.addActionListener(e -> showAddBookDialog());
         btnDeleteBook.addActionListener(e -> deleteSelectedBook());
-        btnManageUsers.addActionListener(e -> new UserManagementFrame().setVisible(true));
-        btnViewTransactions.addActionListener(e -> new TransactionManagementFrame().setVisible(true));
+        btnManageUsers.addActionListener(e -> new UserManagementFrame(this.user).setVisible(true));
+        btnViewTransactions.addActionListener(e -> new TransactionManagementFrame(this.user.getId()).setVisible(true));
         btnLogout.addActionListener(e -> logout());
 
         topPanel.add(btnAddBook);
@@ -51,7 +51,7 @@ public class LibrarianDashboard extends JFrame {
         add(topPanel, BorderLayout.NORTH);
 
         // Center Panel (Book List)
-        String[] columnNames = {"ID", "ISBN", "Title", "Author", "Category", "Qty"};
+        String[] columnNames = {"ID", "ISBN", "Title", "Author", "Category", "Qty", "Price ($)"};
         tableModel = new DefaultTableModel(columnNames, 0);
         bookTable = new JTable(tableModel);
         add(new JScrollPane(bookTable), BorderLayout.CENTER);
@@ -62,15 +62,15 @@ public class LibrarianDashboard extends JFrame {
         List<Book> books = bookDAO.getAllBooks();
         for (Book b : books) {
             tableModel.addRow(new Object[]{
-                b.getId(), b.getIsbn(), b.getTitle(), b.getAuthor(), b.getCategory(), b.getQuantity()
+                b.getId(), b.getIsbn(), b.getTitle(), b.getAuthor(), b.getCategory(), b.getQuantity(), b.getPrice()
             });
         }
     }
 
     private void showAddBookDialog() {
         JDialog dialog = new JDialog(this, "Add New Book", true);
-        dialog.setSize(350, 300);
-        dialog.setLayout(new GridLayout(6, 2, 10, 10));
+        dialog.setSize(350, 350);
+        dialog.setLayout(new GridLayout(7, 2, 10, 10));
         dialog.setLocationRelativeTo(this);
 
         JTextField txtIsbn = new JTextField();
@@ -78,12 +78,14 @@ public class LibrarianDashboard extends JFrame {
         JTextField txtAuthor = new JTextField();
         JTextField txtCategory = new JTextField();
         JTextField txtQty = new JTextField();
+        JTextField txtPrice = new JTextField();
 
         dialog.add(new JLabel("  ISBN:")); dialog.add(txtIsbn);
         dialog.add(new JLabel("  Title:")); dialog.add(txtTitle);
         dialog.add(new JLabel("  Author:")); dialog.add(txtAuthor);
         dialog.add(new JLabel("  Category:")); dialog.add(txtCategory);
         dialog.add(new JLabel("  Quantity:")); dialog.add(txtQty);
+        dialog.add(new JLabel("  Price ($):")); dialog.add(txtPrice);
 
         JButton btnSave = new JButton("Save Book");
         btnSave.addActionListener(e -> {
@@ -93,13 +95,14 @@ public class LibrarianDashboard extends JFrame {
                 String author = txtAuthor.getText();
                 String category = txtCategory.getText();
                 int qty = Integer.parseInt(txtQty.getText());
+                double price = Double.parseDouble(txtPrice.getText());
 
                 if (isbn.isEmpty() || title.isEmpty() || author.isEmpty()) {
                     JOptionPane.showMessageDialog(dialog, "Please fill all fields.");
                     return;
                 }
 
-                Book newBook = new Book(0, isbn, title, author, category, qty);
+                Book newBook = new Book(0, isbn, title, author, category, qty, price);
                 if (bookDAO.addBook(newBook)) {
                     JOptionPane.showMessageDialog(dialog, "Book Added Successfully!");
                     loadBooks();
@@ -108,7 +111,7 @@ public class LibrarianDashboard extends JFrame {
                     JOptionPane.showMessageDialog(dialog, "Error adding book. Please check console for details.", "Database Error", JOptionPane.ERROR_MESSAGE);
                 }
             } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(dialog, "Quantity must be a number.");
+                JOptionPane.showMessageDialog(dialog, "Invalid Quantity or Price.");
             }
         });
 

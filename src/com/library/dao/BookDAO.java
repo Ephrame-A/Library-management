@@ -10,7 +10,7 @@ public class BookDAO {
 
     // Add a new book to the database
     public boolean addBook(Book book) {
-        String query = "INSERT INTO books (isbn, title, author, category, quantity) VALUES (?, ?, ?, ?, ?)";
+        String query = "INSERT INTO books (isbn, title, author, category, quantity, price) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(query)) {
             
@@ -19,6 +19,7 @@ public class BookDAO {
             stmt.setString(3, book.getAuthor());
             stmt.setString(4, book.getCategory());
             stmt.setInt(5, book.getQuantity());
+            stmt.setDouble(6, book.getPrice());
             
             int rows = stmt.executeUpdate();
             return rows > 0;
@@ -44,7 +45,8 @@ public class BookDAO {
                     rs.getString("title"),
                     rs.getString("author"),
                     rs.getString("category"),
-                    rs.getInt("quantity")
+                    rs.getInt("quantity"),
+                    rs.getDouble("price")
                 );
                 books.add(book);
             }
@@ -75,7 +77,8 @@ public class BookDAO {
                     rs.getString("title"),
                     rs.getString("author"),
                     rs.getString("category"),
-                    rs.getInt("quantity")
+                    rs.getInt("quantity"),
+                    rs.getDouble("price")
                 ));
             }
         } catch (SQLException e) {
