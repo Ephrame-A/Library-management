@@ -26,23 +26,33 @@ public class UserManagementFrame extends JFrame {
 
     private void initComponents() {
         setTitle("User Management");
-        setSize(880, 520);
+        setSize(900, 650);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout(10, 10));
+        setLayout(new BorderLayout(0, 0));
         primeFrame(this);
 
         add(new UiTheme.GradientHeader("People & Access", "Create and manage library accounts"), BorderLayout.NORTH);
 
+        // Stats Panel
+        JPanel statsPanel = new JPanel(new GridLayout(1, 3, 15, 0));
+        statsPanel.setBackground(BG);
+        statsPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 10, 20));
+        statsPanel.add(createStatCard("Total Users", "128", ACCENT));
+        statsPanel.add(createStatCard("Librarians", "5", Color.ORANGE));
+        statsPanel.add(createStatCard("Members", "122", Color.CYAN));
+
         // Top Panel
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 12));
         topPanel.setBackground(CARD);
+        topPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(255,255,255,10)));
+        
         JButton btnAddUser = new JButton("Add New User");
         JButton btnDeleteUser = new JButton("Delete Selected User");
         JButton btnRefresh = new JButton("Refresh List");
 
         stylePrimaryButton(btnAddUser);
-        styleGhostButton(btnDeleteUser);
+        styleDangerButton(btnDeleteUser);
         styleGhostButton(btnRefresh);
 
         btnAddUser.addActionListener(e -> openAddUserDialog());
@@ -65,13 +75,19 @@ public class UserManagementFrame extends JFrame {
         styleTable(userTable);
         JScrollPane scroll = new JScrollPane(userTable);
         scroll.getViewport().setBackground(CARD);
-        scroll.setBorder(BorderFactory.createEmptyBorder(6, 12, 12, 12));
+        scroll.setBorder(BorderFactory.createEmptyBorder(10, 20, 20, 20));
 
-        JPanel centerPanel = new JPanel(new BorderLayout());
-        centerPanel.setBackground(BG);
-        centerPanel.add(topPanel, BorderLayout.NORTH);
-        centerPanel.add(scroll, BorderLayout.CENTER);
-        add(centerPanel, BorderLayout.CENTER);
+        JPanel mainContent = new JPanel(new BorderLayout());
+        mainContent.setBackground(BG);
+        mainContent.add(topPanel, BorderLayout.NORTH);
+        
+        JPanel centerWrapper = new JPanel(new BorderLayout());
+        centerWrapper.setBackground(BG);
+        centerWrapper.add(statsPanel, BorderLayout.NORTH);
+        centerWrapper.add(scroll, BorderLayout.CENTER);
+        
+        mainContent.add(centerWrapper, BorderLayout.CENTER);
+        add(mainContent, BorderLayout.CENTER);
     }
 
     private void loadUsers() {
@@ -143,10 +159,11 @@ public class UserManagementFrame extends JFrame {
         int row = userTable.getSelectedRow();
         if (row != -1) {
             int userId = (int) tableModel.getValueAt(row, 0);
-            String role = (String) tableModel.getValueAt(row, 3);
             
-            // Prevent deleting yourself (optional, but good practice)
-            // For simplicity, we just ask for confirmation
+            if (userId == currentUser.getId()) {
+                JOptionPane.showMessageDialog(this, "You cannot delete your own account while logged in.", "Action Denied", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
             
             int confirm = JOptionPane.showConfirmDialog(this, "Delete this user? This will also delete their transaction history.", "Confirm Delete", JOptionPane.YES_NO_OPTION);
             if (confirm == JOptionPane.YES_OPTION) {

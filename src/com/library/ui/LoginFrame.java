@@ -7,57 +7,70 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
+import static com.library.ui.UiTheme.*;
+
 public class LoginFrame extends JFrame {
 
     private JTextField emailField;
     private JPasswordField passwordField;
     private JButton loginButton;
+    private JButton registerButton;
     private UserDAO userDAO;
 
     public LoginFrame() {
         userDAO = new UserDAO();
+        UiTheme.applyDefaults();
         initComponents();
     }
 
     private void initComponents() {
         setTitle("Library Management System - Login");
-        setSize(400, 300);
+        setSize(450, 500);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
-        setLayout(new GridLayout(4, 1, 10, 10));
+        setLayout(new BorderLayout());
+        primeFrame(this);
 
-        // Header
-        JLabel headerLabel = new JLabel("Login", SwingConstants.CENTER);
-        headerLabel.setFont(new Font("Arial", Font.BOLD, 20));
-        add(headerLabel);
+        add(new UiTheme.GradientHeader("Welcome Back", "Login to access your library account"), BorderLayout.NORTH);
 
-        // Email Panel
-        JPanel emailPanel = new JPanel(new FlowLayout());
-        emailPanel.add(new JLabel("Email: "));
-        emailField = new JTextField(20);
-        emailPanel.add(emailField);
-        add(emailPanel);
+        JPanel formPanel = new JPanel(new GridBagLayout());
+        formPanel.setBackground(CARD);
+        formPanel.setBorder(BorderFactory.createEmptyBorder(40, 50, 40, 50));
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.insets = new Insets(12, 12, 12, 12);
+        gbc.gridx = 0;
 
-        // Password Panel
-        JPanel passwordPanel = new JPanel(new FlowLayout());
-        passwordPanel.add(new JLabel("Password: "));
-        passwordField = new JPasswordField(20);
-        passwordPanel.add(passwordField);
-        add(passwordPanel);
+        // Email
+        gbc.gridy = 0; formPanel.add(new JLabel("Email Address"), gbc);
+        gbc.gridy = 1; emailField = new JTextField(20); formPanel.add(emailField, gbc);
 
-        // Login Button
-        JPanel buttonPanel = new JPanel(new FlowLayout());
+        // Password
+        gbc.gridy = 2; formPanel.add(new JLabel("Password"), gbc);
+        gbc.gridy = 3; passwordField = new JPasswordField(20); formPanel.add(passwordField, gbc);
+
+        // Buttons
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 0));
+        buttonPanel.setBackground(CARD);
         loginButton = new JButton("Login");
-        
-        loginButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                handleLogin();
-            }
+        registerButton = new JButton("Register");
+
+        stylePrimaryButton(loginButton);
+        styleGhostButton(registerButton);
+
+        loginButton.addActionListener(e -> handleLogin());
+        registerButton.addActionListener(e -> {
+            this.dispose();
+            new RegisterFrame().setVisible(true);
         });
 
         buttonPanel.add(loginButton);
-        add(buttonPanel);
+        buttonPanel.add(registerButton);
+        
+        gbc.gridy = 4; gbc.insets = new Insets(40, 12, 12, 12);
+        formPanel.add(buttonPanel, gbc);
+
+        add(formPanel, BorderLayout.CENTER);
     }
 
     private void handleLogin() {

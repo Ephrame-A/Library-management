@@ -27,25 +27,26 @@ public class LibrarianDashboard extends JFrame {
     }
 
     private void initComponents() {
-        setTitle("Librarian Dashboard - " + user.getName());
-        setSize(960, 620);
+        String roleLabel = user.getRole().equalsIgnoreCase("ADMIN") ? "Admin Console" : "Librarian Console";
+        setTitle(roleLabel + " - " + user.getName());
+        setSize(1000, 700);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout(10, 10));
+        setLayout(new BorderLayout(0, 0));
         primeFrame(this);
 
         // Header
-        add(new UiTheme.GradientHeader("Library Control", "Manage inventory, staff, and transactions"), BorderLayout.NORTH);
+        add(new UiTheme.GradientHeader(roleLabel, "Manage inventory, staff, and transactions"), BorderLayout.NORTH);
 
-        // Top Panel (Actions)
+        // Sidebar / Top Actions
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 12));
         topPanel.setBackground(CARD);
-        topPanel.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
+        topPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(255,255,255,10)));
 
-        JButton btnAddBook = new JButton("Add New Book");
-        JButton btnDeleteBook = new JButton("Delete Selected Book");
+        JButton btnAddBook = new JButton("Add Book");
+        JButton btnDeleteBook = new JButton("Delete Book");
         JButton btnManageUsers = new JButton("Manage Users");
-        JButton btnViewTransactions = new JButton("View Transactions");
+        JButton btnViewTransactions = new JButton("Transactions");
         JButton btnLogout = new JButton("Logout");
 
         stylePrimaryButton(btnAddBook);
@@ -54,6 +55,9 @@ public class LibrarianDashboard extends JFrame {
         styleGhostButton(btnViewTransactions);
         styleGhostButton(btnLogout);
         
+        // Only Admins can manage users
+        btnManageUsers.setVisible(user.getRole().equalsIgnoreCase("ADMIN"));
+
         btnAddBook.addActionListener(e -> showAddBookDialog());
         btnDeleteBook.addActionListener(e -> deleteSelectedBook());
         btnManageUsers.addActionListener(e -> new UserManagementFrame(this.user).setVisible(true));
@@ -66,6 +70,16 @@ public class LibrarianDashboard extends JFrame {
         topPanel.add(btnViewTransactions);
         topPanel.add(btnLogout);
 
+        // Stats Panel
+        JPanel statsPanel = new JPanel(new GridLayout(1, 4, 15, 0));
+        statsPanel.setBackground(BG);
+        statsPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 10, 20));
+        
+        statsPanel.add(createStatCard("Total Books", "1,240", ACCENT));
+        statsPanel.add(createStatCard("Active Loans", "42", Color.ORANGE));
+        statsPanel.add(createStatCard("Pending Returns", "12", Color.CYAN));
+        statsPanel.add(createStatCard("System Health", "Optimal", Color.GREEN));
+
         // Center Panel (Book List)
         String[] columnNames = {"ID", "ISBN", "Title", "Author", "Category", "Qty", "Price ($)"};
         tableModel = new DefaultTableModel(columnNames, 0) {
@@ -76,13 +90,19 @@ public class LibrarianDashboard extends JFrame {
 
         JScrollPane scroll = new JScrollPane(bookTable);
         scroll.getViewport().setBackground(CARD);
-        scroll.setBorder(BorderFactory.createEmptyBorder(6, 12, 12, 12));
+        scroll.setBorder(BorderFactory.createEmptyBorder(10, 20, 20, 20));
 
-        JPanel centerPanel = new JPanel(new BorderLayout());
-        centerPanel.setBackground(BG);
-        centerPanel.add(topPanel, BorderLayout.NORTH);
-        centerPanel.add(scroll, BorderLayout.CENTER);
-        add(centerPanel, BorderLayout.CENTER);
+        JPanel mainContent = new JPanel(new BorderLayout());
+        mainContent.setBackground(BG);
+        mainContent.add(topPanel, BorderLayout.NORTH);
+        
+        JPanel centerWrapper = new JPanel(new BorderLayout());
+        centerWrapper.setBackground(BG);
+        centerWrapper.add(statsPanel, BorderLayout.NORTH);
+        centerWrapper.add(scroll, BorderLayout.CENTER);
+        
+        mainContent.add(centerWrapper, BorderLayout.CENTER);
+        add(mainContent, BorderLayout.CENTER);
     }
 
     private void loadBooks() {

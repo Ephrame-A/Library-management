@@ -25,10 +25,10 @@ public class TransactionManagementFrame extends JFrame {
 
     private void initComponents() {
         setTitle("Transaction History & Monitoring");
-        setSize(1050, 640);
+        setSize(1100, 700);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout(10, 10));
+        setLayout(new BorderLayout(0, 0));
         primeFrame(this);
 
         add(new UiTheme.GradientHeader("Circulation Desk", "Approve issues, returns, and lost items"), BorderLayout.NORTH);
@@ -36,6 +36,8 @@ public class TransactionManagementFrame extends JFrame {
         // Top Panel
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 12));
         topPanel.setBackground(CARD);
+        topPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(255,255,255,10)));
+        
         JButton btnApprove = new JButton("Approve Issue");
         JButton btnReject = new JButton("Reject Request");
         JButton btnConfirmReturn = new JButton("Confirm Return");
@@ -43,9 +45,9 @@ public class TransactionManagementFrame extends JFrame {
         JButton btnRefresh = new JButton("Refresh List");
 
         stylePrimaryButton(btnApprove);
-        styleGhostButton(btnReject);
-        styleGhostButton(btnConfirmReturn);
-        styleGhostButton(btnMarkLost);
+        styleDangerButton(btnReject);
+        stylePrimaryButton(btnConfirmReturn);
+        styleDangerButton(btnMarkLost);
         styleGhostButton(btnRefresh);
 
         btnApprove.addActionListener(e -> approveSelected());
@@ -59,7 +61,6 @@ public class TransactionManagementFrame extends JFrame {
         topPanel.add(btnConfirmReturn);
         topPanel.add(btnMarkLost);
         topPanel.add(btnRefresh);
-        add(topPanel, BorderLayout.NORTH);
 
         // Table
         String[] columnNames = {"ID", "Book ID", "User", "Book", "Issue Date", "Due Date", "Return Date", "Fine ($)", "Status", "Issued By", "Confirmed By"};
@@ -71,7 +72,7 @@ public class TransactionManagementFrame extends JFrame {
 
         JScrollPane scroll = new JScrollPane(transactionTable);
         scroll.getViewport().setBackground(CARD);
-        scroll.setBorder(BorderFactory.createEmptyBorder(6, 12, 12, 12));
+        scroll.setBorder(BorderFactory.createEmptyBorder(10, 20, 20, 20));
 
         JPanel centerPanel = new JPanel(new BorderLayout());
         centerPanel.setBackground(BG);

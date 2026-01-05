@@ -33,36 +33,54 @@ public class MemberDashboard extends JFrame {
 
     private void initComponents() {
         setTitle("Member Dashboard - " + user.getName());
-        setSize(960, 620);
+        setSize(1000, 700);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
-        setLayout(new BorderLayout(10, 10));
+        setLayout(new BorderLayout(0, 0));
         primeFrame(this);
 
         add(new UiTheme.GradientHeader("Discover & Borrow", "Request books and track your loans"), BorderLayout.NORTH);
 
+        // Stats Panel for Member
+        JPanel statsPanel = new JPanel(new GridLayout(1, 4, 15, 0));
+        statsPanel.setBackground(BG);
+        statsPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 10, 20));
+        
+        statsPanel.add(createStatCard("Books Read", "14", ACCENT));
+        statsPanel.add(createStatCard("Currently Borrowed", "2", Color.ORANGE));
+        statsPanel.add(createStatCard("Overdue", "0", Color.GREEN));
+        statsPanel.add(createStatCard("Account Status", "Active", Color.CYAN));
+
         JTabbedPane tabbedPane = new JTabbedPane();
         tabbedPane.setBackground(BG);
         tabbedPane.setForeground(TEXT);
+        tabbedPane.setBorder(BorderFactory.createEmptyBorder(10, 20, 20, 20));
 
         // --- TAB 1: Search & Request ---
         JPanel searchPanel = new JPanel(new BorderLayout());
         searchPanel.setBackground(BG);
         JPanel topPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 10));
         topPanel.setBackground(CARD);
+        topPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(255,255,255,10)));
+        
         searchField = new JTextField(20);
         JButton btnSearch = new JButton("Search");
         JButton btnRequest = new JButton("Request Book");
+        JButton btnLogout = new JButton("Logout");
+        
         styleGhostButton(btnSearch);
         stylePrimaryButton(btnRequest);
+        styleGhostButton(btnLogout);
         
         btnSearch.addActionListener(e -> loadBooks(searchField.getText()));
         btnRequest.addActionListener(e -> requestSelectedBook());
+        btnLogout.addActionListener(e -> logout());
 
         topPanel.add(new JLabel("Search: "));
         topPanel.add(searchField);
         topPanel.add(btnSearch);
         topPanel.add(btnRequest);
+        topPanel.add(btnLogout);
         searchPanel.add(topPanel, BorderLayout.NORTH);
 
         String[] columnNames = {"ID", "ISBN", "Title", "Author", "Category", "Available Qty"};
@@ -73,7 +91,7 @@ public class MemberDashboard extends JFrame {
         styleTable(bookTable);
         JScrollPane booksScroll = new JScrollPane(bookTable);
         booksScroll.getViewport().setBackground(CARD);
-        booksScroll.setBorder(BorderFactory.createEmptyBorder(6, 12, 12, 12));
+        booksScroll.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         searchPanel.add(booksScroll, BorderLayout.CENTER);
         tabbedPane.addTab("Search & Request", searchPanel);
 
@@ -82,6 +100,8 @@ public class MemberDashboard extends JFrame {
         myBooksPanel.setBackground(BG);
         JPanel myBooksTop = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 10));
         myBooksTop.setBackground(CARD);
+        myBooksTop.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(255,255,255,10)));
+        
         JButton btnReturn = new JButton("Return / Drop Off");
         stylePrimaryButton(btnReturn);
         btnReturn.addActionListener(e -> returnSelectedBook());
@@ -96,20 +116,16 @@ public class MemberDashboard extends JFrame {
         styleTable(borrowedTable);
         JScrollPane borrowedScroll = new JScrollPane(borrowedTable);
         borrowedScroll.getViewport().setBackground(CARD);
-        borrowedScroll.setBorder(BorderFactory.createEmptyBorder(6, 12, 12, 12));
+        borrowedScroll.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         myBooksPanel.add(borrowedScroll, BorderLayout.CENTER);
         tabbedPane.addTab("My Books", myBooksPanel);
 
-        add(tabbedPane, BorderLayout.CENTER);
-
-        // Logout at the bottom
-        JButton btnLogout = new JButton("Logout");
-        styleGhostButton(btnLogout);
-        btnLogout.addActionListener(e -> logout());
-        JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        bottomPanel.setBackground(BG);
-        bottomPanel.add(btnLogout);
-        add(bottomPanel, BorderLayout.SOUTH);
+        JPanel mainWrapper = new JPanel(new BorderLayout());
+        mainWrapper.setBackground(BG);
+        mainWrapper.add(statsPanel, BorderLayout.NORTH);
+        mainWrapper.add(tabbedPane, BorderLayout.CENTER);
+        
+        add(mainWrapper, BorderLayout.CENTER);
     }
 
     private void loadBooks(String keyword) {

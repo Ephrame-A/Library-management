@@ -19,48 +19,110 @@ public final class UiTheme {
 
     private UiTheme() {}
 
-    public static final Color BG = new Color(18, 18, 24);
-    public static final Color CARD = new Color(28, 30, 38);
-    public static final Color ACCENT = new Color(86, 134, 255);
-    public static final Color ACCENT_SOFT = new Color(133, 170, 255);
-    public static final Color TEXT = new Color(240, 243, 248);
-    public static final Color MUTED = new Color(162, 170, 184);
-    public static final Font  UI_FONT = new Font("Segoe UI", Font.PLAIN, 14);
-    public static final Font  HEADING_FONT = UI_FONT.deriveFont(Font.BOLD, 20f);
+    public static final Color BG = new Color(15, 15, 20);
+    public static final Color CARD = new Color(25, 27, 35);
+    public static final Color ACCENT = new Color(100, 108, 255);
+    public static final Color ACCENT_HOVER = new Color(120, 128, 255);
+    public static final Color ACCENT_SOFT = new Color(150, 160, 255);
+    public static final Color TEXT = new Color(245, 247, 250);
+    public static final Color MUTED = new Color(140, 150, 170);
+    public static final Color DANGER = new Color(255, 82, 82);
+    public static final Font UI_FONT = new Font("Inter", Font.PLAIN, 14);
+    public static final Font HEADING_FONT = new Font("Inter", Font.BOLD, 22);
 
     public static void primeFrame(javax.swing.JFrame frame) {
         frame.getContentPane().setBackground(BG);
         frame.setFont(UI_FONT);
+        // Set a modern look and feel if possible
+        try {
+            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
+                if ("Nimbus".equals(info.getName())) {
+                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
+                    break;
+                }
+            }
+        } catch (Exception e) {
+            // Fallback to default
+        }
     }
 
     public static void stylePrimaryButton(JButton btn) {
-        btn.setFont(UI_FONT);
+        btn.setFont(UI_FONT.deriveFont(Font.BOLD));
         btn.setBackground(ACCENT);
         btn.setForeground(Color.WHITE);
-        btn.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 14));
+        btn.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(ACCENT, 1, true),
+            BorderFactory.createEmptyBorder(10, 20, 10, 20)
+        ));
         btn.setFocusPainted(false);
-        btn.setOpaque(true);
+        btn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
     }
 
     public static void styleGhostButton(JButton btn) {
         btn.setFont(UI_FONT);
-        btn.setBackground(CARD);
-        btn.setForeground(TEXT);
-        btn.setBorder(BorderFactory.createLineBorder(ACCENT));
+        btn.setBackground(BG);
+        btn.setForeground(ACCENT_SOFT);
+        btn.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(ACCENT_SOFT, 1, true),
+            BorderFactory.createEmptyBorder(10, 20, 10, 20)
+        ));
         btn.setFocusPainted(false);
-        btn.setOpaque(true);
+        btn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+    }
+
+    public static void styleDangerButton(JButton btn) {
+        btn.setFont(UI_FONT);
+        btn.setBackground(BG);
+        btn.setForeground(DANGER);
+        btn.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(DANGER, 1, true),
+            BorderFactory.createEmptyBorder(10, 20, 10, 20)
+        ));
+        btn.setFocusPainted(false);
+        btn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
     }
 
     public static void styleTable(JTable table) {
         table.setFont(UI_FONT);
         table.setForeground(TEXT);
         table.setBackground(CARD);
-        table.setRowHeight(24);
-        table.setGridColor(new Color(60, 65, 78));
+        table.setRowHeight(35);
+        table.setSelectionBackground(new Color(45, 50, 70));
+        table.setSelectionForeground(Color.WHITE);
+        table.setShowGrid(false);
+        table.setIntercellSpacing(new Dimension(0, 0));
+        
         JTableHeader header = table.getTableHeader();
-        header.setBackground(new Color(35, 40, 52));
-        header.setForeground(TEXT);
-        header.setFont(UI_FONT.deriveFont(Font.BOLD));
+        header.setBackground(BG);
+        header.setForeground(MUTED);
+        header.setFont(UI_FONT.deriveFont(Font.BOLD, 12f));
+        header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(60, 65, 80)));
+    }
+
+    public static JPanel createStatCard(String title, String value, Color accentColor) {
+        JPanel card = new JPanel();
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBackground(CARD);
+        card.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(255, 255, 255, 10), 1),
+            BorderFactory.createEmptyBorder(15, 20, 15, 20)
+        ));
+
+        JLabel lblTitle = new JLabel(title.toUpperCase());
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        lblTitle.setForeground(TEXT_DIM);
+        lblTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblValue = new JLabel(value);
+        lblValue.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        lblValue.setForeground(accentColor);
+        lblValue.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        card.add(lblTitle);
+        card.add(Box.createVerticalStrut(5));
+        card.add(lblValue);
+
+        return card;
     }
 
     public static void applyDefaults() {

@@ -39,7 +39,25 @@ public class UserDAO {
         return null;
     }
 
+    public boolean isAdminExists() {
+        String query = "SELECT COUNT(*) FROM users WHERE role = 'ADMIN'";
+        try (Connection conn = DatabaseConnection.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(query)) {
+            if (rs.next()) {
+                return rs.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+
     public boolean register(String name, String email, String password, String role) {
+        if ("ADMIN".equalsIgnoreCase(role) && isAdminExists()) {
+            System.out.println("Registration failed: An admin already exists.");
+            return false;
+        }
         String query = "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)";
         
         try (Connection conn = DatabaseConnection.getConnection();
@@ -76,6 +94,8 @@ public class UserDAO {
                 
                 if ("LIBRARIAN".equals(role)) {
                     users.add(new Librarian(id, name, email, ""));
+                } else if ("ADMIN".equals(role)) {
+                    users.add(new Admin(id, name, email, ""));
                 } else {
                     users.add(new Member(id, name, email, ""));
                 }
@@ -88,6 +108,18 @@ public class UserDAO {
 
     // Delete a user
     public boolean deleteUser(int userId) {
+        // Safety check: Don't delete the admin
+        String checkRole = "SELECT role FROM users WHERE user_id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(checkRole)) {
+            pstmt.setInt(1, userId);
+            ResultSet rs = pstmt.executeQuery();
+            if (rs.next() && "ADMIN".equalsIgnoreCase(rs.getString("role"))) {
+                System.out.println("Cannot delete the administrator account.");
+                return false;
+            }
+        } catch (SQLException e) { e.printStackTrace(); }
+
         String query = "DELETE FROM users WHERE user_id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(query)) {
