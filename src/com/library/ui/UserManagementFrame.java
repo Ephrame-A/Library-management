@@ -12,8 +12,10 @@ public class UserManagementFrame extends JFrame {
     private UserDAO userDAO;
     private JTable userTable;
     private DefaultTableModel tableModel;
+    private User currentUser;
 
-    public UserManagementFrame() {
+    public UserManagementFrame(User currentUser) {
+        this.currentUser = currentUser;
         userDAO = new UserDAO();
         initComponents();
         loadUsers();
@@ -78,7 +80,14 @@ public class UserManagementFrame extends JFrame {
         JTextField txtName = new JTextField();
         JTextField txtEmail = new JTextField();
         JPasswordField txtPass = new JPasswordField();
-        JComboBox<String> cmbRole = new JComboBox<>(new String[]{"MEMBER", "LIBRARIAN"});
+        
+        String[] roles;
+        if ("ADMIN".equalsIgnoreCase(currentUser.getRole())) {
+            roles = new String[]{"MEMBER", "LIBRARIAN"};
+        } else {
+            roles = new String[]{"MEMBER"};
+        }
+        JComboBox<String> cmbRole = new JComboBox<>(roles);
 
         dialog.add(new JLabel("  Name:")); dialog.add(txtName);
         dialog.add(new JLabel("  Email:")); dialog.add(txtEmail);

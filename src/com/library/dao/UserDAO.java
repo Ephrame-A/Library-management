@@ -1,5 +1,6 @@
 package com.library.dao;
 
+import com.library.model.Admin;
 import com.library.model.Librarian;
 import com.library.model.Member;
 import com.library.model.User;
@@ -26,6 +27,8 @@ public class UserDAO {
                 
                 if ("LIBRARIAN".equals(role)) {
                     return new Librarian(id, name, email, password);
+                } else if ("ADMIN".equals(role)) {
+                    return new Admin(id, name, email, password);
                 } else {
                     return new Member(id, name, email, password);
                 }
